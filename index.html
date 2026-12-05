@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering Museum</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Crect width='64' height='64' rx='14' fill='%230f2a23'/%3E %3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23d8b468' stroke-width='3'/%3E %3Cg stroke='%230f2a23' stroke-width='1' stroke-linejoin='round'%3E %3Cpath d='M32 17 L44 23 L32 29 L20 23 Z' fill='%23f1e8d2'/%3E %3Cpath d='M32 25 L44 31 L32 37 L20 31 Z' fill='%23d8b468'/%3E %3Cpath d='M32 33 L44 39 L32 45 L20 39 Z' fill='%23b8954d'/%3E %3C/g%3E%3C/svg%3E">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<style>
+:root{
+ --bg:#0b1714;--room:#0f2a23;--room2:#0b1f1a;--panel:#0f201b;--ink:#081310;
+ --gold:#d8b468;--gold2:#b8954d;--goldDim:rgba(216,180,104,.38);--goldFaint:rgba(216,180,104,.16);
+ --cream:#f1e8d2;--tx:#d9d2c0;--mut:#8fa69b;--mut2:#5d776c;
+ --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+ --sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+ --ease:cubic-bezier(.2,.8,.2,1);--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#060d0b;color:var(--tx);font:15px/1.55 var(--serif)}
+body{min-height:100vh;padding:22px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--goldDim);cursor:pointer;border-radius:999px;padding:6px 16px;transition:background .2s,border-color .2s,color .2s,transform .12s}
+button:hover{border-color:var(--gold);color:var(--cream)}
+button:active{transform:scale(.96)}
+button.on{background:var(--gold);border-color:var(--gold);color:#1a140a}
+button:focus-visible,input:focus-visible,select:focus-visible,.tile:focus-visible,.plac:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+.cap{font:500 11px/1.4 var(--sans);letter-spacing:.32em;text-transform:uppercase;color:var(--gold)}
+.cap.m{color:var(--mut)}
+::-webkit-scrollbar{width:8px;height:6px}::-webkit-scrollbar-thumb{background:var(--goldFaint);border-radius:4px}
+
+#hall{max-width:1480px;margin:0 auto;background:linear-gradient(180deg,#0e231d,#0a1915 60%,#0b1a16);border-radius:22px;padding:28px 34px 34px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 1px rgba(216,180,104,.06)}
+
+/* header */
+#hd{display:flex;align-items:center;gap:18px;margin-bottom:26px}
+.seal{width:58px;height:58px;border:2px solid var(--gold);border-radius:50%;flex:none;position:relative}
+.seal:after{content:"";position:absolute;inset:9px;border:1px solid var(--goldFaint);border-radius:50%}
+.brand h1{font:400 34px/1 var(--serif);color:var(--cream);letter-spacing:.01em}
+.brand div{font:500 13px var(--sans);letter-spacing:.42em;color:var(--gold);margin-top:6px}
+#hd .sp{flex:1}
+#visited{display:flex;align-items:center;gap:14px}
+#vdots{display:flex;gap:6px;flex-wrap:wrap;max-width:420px;justify-content:flex-end}
+#vdots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--gold);display:block;transition:background .4s}
+#vdots i.f{background:var(--gold);box-shadow:0 0 8px rgba(216,180,104,.5)}
+
+/* catalogue */
+#cathd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+#cathd .sp{flex:1}
+#q{background:transparent;border:1px solid var(--goldDim);border-radius:999px;color:var(--cream);font:14px var(--serif);padding:6px 14px;width:220px}
+#q::placeholder{color:var(--mut2);font-style:italic}
+select{background:#0c1c17;border:1px solid var(--goldDim);border-radius:999px;color:var(--tx);font:13px var(--serif);padding:6px 12px}
+#rooms{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+#rooms button{padding:3px 12px;font:12px var(--serif);color:var(--mut)}
+#rooms button.on{color:#1a140a}
+#strip{display:flex;gap:16px;overflow-x:auto;padding:4px 2px 12px;scroll-behavior:smooth;scroll-snap-type:x proximity}
+.tile{flex:0 0 172px;text-align:center;cursor:pointer;scroll-snap-align:start;position:relative;outline:none}
+.tile .fr{height:104px;border:2px solid var(--goldFaint);border-radius:12px;padding:6px;transition:border-color .25s,transform .25s var(--ease),box-shadow .25s;background:#0b1a16}
+.tile .in{height:100%;border:1px solid var(--goldFaint);border-radius:6px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#18463a,#0d241e);display:flex;align-items:center;justify-content:center}
+.tile .in img{width:100%;height:100%;object-fit:cover;opacity:.88;transition:opacity .3s}
+.tile .in i{width:22px;height:22px;border:1.5px solid var(--goldDim);display:block}
+.tile .nm{font:17px var(--serif);color:var(--cream);margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .sb{font:500 10.5px var(--sans);letter-spacing:.24em;color:var(--mut);text-transform:uppercase}
+.tile:hover .fr{border-color:var(--goldDim);transform:translateY(-3px)}
+.tile:hover img{opacity:1}
+.tile.cur .fr{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 6px 24px rgba(216,180,104,.15)}
+.tile.cur .in{background:radial-gradient(circle at 50% 35%,#1f5a49,#123a30)}
+.tile.cur img{opacity:1}
+.tile .star{position:absolute;right:8px;top:7px;border:none;padding:0 4px;font-size:15px;color:var(--goldDim);border-radius:4px;background:rgba(8,19,16,.6)}
+.tile .star.on{color:var(--gold);background:rgba(8,19,16,.6)}
+.tile .seen{position:absolute;left:10px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+.empty{color:var(--mut);font-style:italic;padding:30px 4px}
+
+/* stage */
+#stage{position:relative;margin-top:16px;border:1.5px solid var(--goldDim);border-radius:24px;height:min(76vh,760px);min-height:520px;overflow:hidden;
+ background:radial-gradient(ellipse 70% 60% at 50% 30%,#1a4a3d 0,#123329 45%,#0c231d 100%)}
+#cone{position:absolute;left:50%;top:0;width:760px;height:88%;transform:translateX(-50%);pointer-events:none;
+ background:linear-gradient(180deg,rgba(242,226,170,.30),rgba(242,226,170,.10) 55%,rgba(242,226,170,.03));clip-path:polygon(47.5% 4%,52.5% 4%,96% 100%,4% 100%);filter:blur(1px);transition:opacity .6s}
+#lamp{position:absolute;left:50%;top:-2px;transform:translateX(-50%);width:62px;height:30px;background:linear-gradient(#e0c072,#b48d45);border-radius:0 0 10px 10px;pointer-events:none}
+#lamp:after{content:"";position:absolute;left:8px;right:8px;bottom:-5px;height:10px;border-radius:50%;background:#fff6d6;box-shadow:0 0 22px 8px rgba(255,240,190,.55)}
+#floorband{position:absolute;left:3%;right:3%;bottom:0;height:13%;background:linear-gradient(180deg,#0a1a15,#08130f);border-top:1px solid rgba(216,180,104,.12);pointer-events:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab;transition:opacity .4s var(--ease),transform .55s var(--ease)}
+#cv:active{cursor:grabbing}
+#stage.swap #cv{opacity:0;transform:scale(.97) translateY(8px)}
+#stage.swap #plq,#stage.swap #lines{opacity:0}
+#stitle{position:absolute;left:36px;top:30px;pointer-events:none;transition:opacity .35s,transform .45s var(--ease);max-width:44%}
+#stage.swap #stitle{opacity:0;transform:translateY(-8px)}
+#stitle h2{font:400 clamp(34px,4.4vw,58px)/1.05 var(--serif);color:var(--cream);margin:10px 0 6px}
+#stitle .tag{font:italic 21px var(--serif);color:var(--mut)}
+#stitle .fid{margin-top:12px;font:500 10px var(--sans);letter-spacing:.26em;color:var(--gold2);text-transform:uppercase;pointer-events:auto;cursor:help;display:inline-block;border-bottom:1px dotted var(--goldDim)}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .3s}
+#lines line{stroke:var(--gold);stroke-opacity:.55;stroke-width:1;stroke-dasharray:3 4}
+#lines line.sel{stroke-opacity:1;stroke-dasharray:none;stroke-width:1.4}
+#lines circle{fill:var(--gold)}
+#plq{position:absolute;inset:0;pointer-events:none;transition:opacity .3s}
+.plac{position:absolute;width:270px;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 12px;border:1.5px solid var(--gold2);border-radius:8px;background:rgba(6,14,11,.88);pointer-events:auto;cursor:pointer;
+ transition:background .25s,border-color .25s,transform .35s var(--ease),opacity .3s,top .5s var(--ease);outline:none;animation:plIn .5s var(--ease) both}
+@keyframes plIn{from{opacity:0;transform:translateX(var(--dx,-14px))}to{opacity:1;transform:none}}
+.plac.r{--dx:14px}
+.plac:hover{border-color:var(--gold);background:rgba(14,30,24,.95)}
+.plac .no{width:30px;height:30px;border:1.5px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font:15px var(--serif);color:var(--cream);flex:none}
+.plac .t{min-width:0;flex:1}
+.plac .n{font:19px/1.15 var(--serif);color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plac .s{font:500 10px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plac .dot{position:absolute;right:9px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--cream);opacity:0;transition:opacity .3s}
+.plac.seen .dot{opacity:.9}
+.plac.sel{background:var(--gold);border-color:var(--gold)}
+.plac.sel .n,.plac.sel .no{color:#1a140a;border-color:#1a140a}.plac.sel .s{color:#4d3d1d}.plac.sel .dot{background:#1a140a}
+.plac.off{opacity:.38}
+#plq.compact .plac{padding:5px 10px 5px 8px;width:240px}#plq.compact .plac .no{width:24px;height:24px;font-size:13px}#plq.compact .plac .n{font-size:16px}#plq.compact .plac .s{font-size:9px}
+#stools{position:absolute;right:20px;top:20px;display:flex;gap:6px}
+#stools button{padding:4px 11px;font:12px var(--sans);letter-spacing:.08em;background:rgba(6,14,11,.6)}
+#hint{position:absolute;right:24px;bottom:18px;font:italic 13px var(--serif);color:var(--mut2);pointer-events:none}
+#hover{position:absolute;pointer-events:none;font:14px var(--serif);background:rgba(6,14,11,.92);border:1px solid var(--goldDim);border-radius:6px;padding:2px 10px;display:none;color:var(--cream)}
+#load,#err{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font:italic 17px var(--serif);color:var(--mut);transition:opacity .35s;z-index:5;text-align:center;padding:30px}
+#load.off,#err.off{opacity:0;pointer-events:none}
+.ring{width:40px;height:40px;border:1.5px solid var(--goldFaint);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#err{background:rgba(6,14,11,.9);color:#e9b4a0}#err p{color:var(--tx);max-width:440px;font-style:normal;font-size:15px}
+#stage.fs{position:fixed;inset:0;height:auto;border-radius:0;z-index:50}
+#stage:fullscreen{height:100%;border-radius:0}
+
+/* lower panels */
+#low{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:26px;margin-top:26px;align-items:start}
+.pnl{border:1.5px solid var(--goldFaint);border-radius:22px;background:rgba(13,28,23,.75);padding:26px 30px}
+#mech .row{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 14px}
+#mech .row b{font:400 24px var(--serif);color:var(--cream)}#mech .row span{font:20px var(--serif);color:var(--cream)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--p,50%),#2a3d36 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fbefc8,#d8b468 70%);border:2px solid #f6e7bd;box-shadow:0 0 0 2px #1a140a,0 3px 10px rgba(0,0,0,.5);transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.08)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#2a3d36}input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#e8cf8e;border:2px solid #f6e7bd}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.btns.sm button{padding:3px 11px;font-size:13px}
+.cdots{display:flex;gap:5px;margin-top:10px}.cdots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--cream);display:block}.cdots i.f{background:var(--cream)}
+#mech .cap{display:block;margin-top:22px}#mech .cap:first-child{margin-top:0}
+.cnote{font:italic 14px var(--serif);color:var(--mut);margin-top:6px}
+
+#tour .pills{display:flex;gap:10px;flex-wrap:wrap}
+#tour .pills button{padding:7px 20px;font-size:16px}
+#tour .pills button.on{font-weight:600}
+#tour .pills .ic{display:inline-block;width:11px;height:11px;border:1.5px solid currentColor;margin-right:9px;vertical-align:-1px;border-radius:2px}
+#tour .pills .on .ic{background:#1a140a}
+#tbody{margin-top:22px;min-height:220px}
+#tbody.in>*{animation:rise .45s var(--ease) both}
+#tbody.in>*:nth-child(2){animation-delay:.05s}#tbody.in>*:nth-child(3){animation-delay:.1s}#tbody.in>*:nth-child(4){animation-delay:.15s}#tbody.in>*:nth-child(n+5){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lede{font:italic 27px/1.45 var(--serif);color:var(--cream);max-width:62ch}
+.chips{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 8px}
+.chip{border:1.5px solid var(--goldFaint);border-radius:10px;padding:9px 18px 10px;min-width:150px}
+.chip .cap{font-size:10.5px;letter-spacing:.22em;color:var(--mut)}
+.chip div:last-child{font:21px/1.3 var(--serif);color:var(--cream);margin-top:4px}
+.sect{margin-top:24px}.sect .cap{display:block;margin-bottom:6px}
+.sect p,.sect li{color:var(--tx);font-size:16px;max-width:75ch}
+.sect ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px}.sect li{border-bottom:1px solid var(--goldFaint);padding:2px 0;margin-right:14px}
+.rel{display:flex;gap:8px;flex-wrap:wrap}.rel button{font-size:14px;padding:4px 14px}
+.foot{margin-top:26px}
+.cd h3{font:400 34px var(--serif);color:var(--cream);margin:4px 0 2px}
+.cd .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 34px;margin-top:20px}
+.cd .grid div p{font-size:15.5px}
+.cd .grid .w{grid-column:1/-1}
+.cd .grid .fail .cap{color:#e3a07c}.cd .grid .fact .cap{color:#a6d6b8}
+#readout{font:20px var(--serif);color:var(--cream);border:1.5px solid var(--goldFaint);border-radius:10px;padding:12px 18px;margin:18px 0 6px;min-height:52px}
+.sctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.sctl input[type=range]{width:140px}
+.sbar{height:3px;background:#22352f;border-radius:2px;margin:16px 0 6px}.sbar b{display:block;height:100%;width:0;background:var(--gold);border-radius:2px}
+ol.steps{list-style:none;counter-reset:s;display:grid;gap:6px}
+ol.steps li{counter-increment:s;display:flex;gap:14px;align-items:center;padding:8px 12px;border-radius:10px;color:var(--mut);transition:background .35s,color .35s}
+ol.steps li:before{content:counter(s);width:28px;height:28px;flex:none;border:1.5px solid var(--goldDim);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;transition:.35s}
+ol.steps li.act{background:rgba(216,180,104,.1);color:var(--cream)}ol.steps li.act:before{background:var(--gold);color:#1a140a;border-color:var(--gold)}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#0f201b;border:1px solid var(--gold);color:var(--cream);font:15px var(--serif);padding:8px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s var(--ease);z-index:99}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#keys{margin-top:18px;text-align:center;font:12px var(--sans);color:var(--mut2);letter-spacing:.04em}
+#keys b{font-weight:500;border:1px solid #24413a;border-radius:4px;padding:0 5px;margin:0 3px 0 10px;color:var(--mut)}
+
+@media (max-width:1100px){.plac{width:220px}.plac .n{font-size:16px}#stitle{max-width:60%}}
+@media (max-width:860px){
+ body{padding:0}#hall{border-radius:0;padding:18px 14px 26px}
+ .brand h1{font-size:26px}.seal{width:44px;height:44px}#hd{flex-wrap:wrap;margin-bottom:18px}#visited{width:100%;gap:10px}#vdots{max-width:none;justify-content:flex-start;gap:5px}#vdots i{width:9px;height:9px}
+ #stage{height:62vh;min-height:420px;border-radius:16px}#stitle{left:18px;top:18px;max-width:80%}#stitle .tag{font-size:16px}
+ #lines{display:none}#plq{inset:auto 0 10px 0;display:flex;gap:8px;overflow-x:auto;padding:0 12px;pointer-events:auto;z-index:2}#stools{left:12px;right:12px;top:12px;flex-wrap:wrap}#stools button{padding:3px 9px}#stitle{top:58px!important}#rooms{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}#rooms button{flex:none}#cathd #q{flex:1;width:auto}#floorband{display:none}
+ .plac{position:relative!important;top:auto!important;left:auto!important;right:auto!important;flex:0 0 200px;width:200px}
+ #low{grid-template-columns:1fr}.pnl{padding:20px}.lede{font-size:21px}.cd .grid{grid-template-columns:1fr}
+ #hint,#keys{display:none}#cone{width:120%}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="hall">
+ <header id="hd">
+  <div class="seal" aria-hidden="true"></div>
+  <div class="brand"><h1>Engineering</h1><div>MUSEUM</div></div>
+  <div class="sp"></div>
+  <div id="visited" title="Exhibits explored (inspect 3 parts to complete one)"><span class="cap m">VISITED</span><div id="vdots"></div></div>
+ </header>
+
+ <div id="cathd">
+  <span class="cap" id="nowEx">NOW EXHIBITING</span><div class="sp"></div>
+  <input id="q" type="text" placeholder="Search the collection…" aria-label="Search devices" autocomplete="off">
+  <select id="diff" aria-label="Difficulty"><option value="">Any complexity</option><option value="a">Foundational (1–2)</option><option value="b">Intermediate (3)</option><option value="c">Advanced (4–5)</option></select>
+ </div>
+ <div id="rooms"></div>
+ <div id="strip" role="list"></div>
+
+ <section id="stage">
+  <div id="cone"></div><div id="lamp"></div><div id="floorband"></div>
+  <canvas id="cv" tabindex="0" aria-label="3D model viewer"></canvas>
+  <svg id="lines"></svg>
+  <div id="plq"></div>
+  <div id="stitle"><div class="cap" id="sRoom"></div><h2 id="sName"></h2><div class="tag" id="sTag"></div><div class="fid" id="sFid"></div></div>
+  <div id="stools">
+   <button data-v="iso" title="Isometric view (1)">Iso</button><button data-v="front" title="Front view (2)">Front</button><button data-v="side" title="Side view (3)">Side</button><button data-v="top" title="Top view (4)">Top</button>
+   <button id="bReset" title="Reset camera (R)">Reset</button><button id="bFs" title="Fullscreen (F)">⛶</button>
+  </div>
+  <div id="hint">Drag to turn · scroll to zoom · right-drag to pan</div>
+  <div id="hover"></div>
+  <div id="load"><div class="ring"></div><div id="loadTx">Opening the gallery…</div></div>
+  <div id="err" class="off"><b>This exhibit could not be opened</b><p id="errTx"></p><button id="errBtn">Try again</button></div>
+ </section>
+
+ <div id="low">
+  <aside class="pnl" id="mech">
+   <span class="cap">MECHANISM</span>
+   <div class="row"><b>Disassemble</b><span id="vExp">0%</span></div>
+   <input id="sExp" type="range" min="0" max="100" value="0" aria-label="Disassembly distance">
+   <div class="btns"><button id="bXray" title="X-ray (X)">X-ray</button><button id="bRot" title="Auto-rotate">Auto</button><button id="bLab" class="on" title="Show placards (L)">Labels</button></div>
+   <div class="btns sm"><button id="bShow">Show all parts</button><button id="bFav">☆ Save</button></div>
+   <span class="cap">COMPLEXITY</span>
+   <div class="cdots" id="cdots"></div><div class="cnote" id="cnote"></div>
+   <span class="cap">YOUR PROGRESS</span>
+   <div class="cnote" id="pnote"></div>
+  </aside>
+  <section class="pnl" id="tour">
+   <div class="pills" id="pills"></div>
+   <div id="tbody"></div>
+  </section>
+ </div>
+ <div id="keys"><b>E</b>disassemble <b>X</b>x-ray <b>L</b>labels <b>1–4</b>views <b>Space</b>play/pause <b>[ ]</b>previous / next exhibit <b>/</b>search <b>Esc</b>deselect</div>
+</div>
+<div id="toast"></div>
+<script>
+/* ===== DEVICE DATA: helpers + registry =====
+   To add a device: call dev({...}) with metadata and make(): () => [ P(id,name,[7 texts],[shapes],explodeVec,opts) ].
+   Shapes use absolute rest-pose coordinates. opts.pv = pivot, opts.par = parent part id (nesting).
+   sim = { desc, steps[], fx(F)->X, tick(s,P,X,F)->readout string }                                      */
+const H=Math.PI/2,PI=Math.PI,TAU=Math.PI*2,sin=Math.sin,cos=Math.cos;
+const DEVICES=[];const dev=o=>DEVICES.push(o);
+const CATS={consumer:'Consumer Electronics',computing:'Computing',robotics:'Robotics',auto:'Automotive',aero:'Aerospace',elec:'Electrical Engineering',mech:'Mechanical Engineering',gadget:'Everyday Gadgets',medical:'Medical Technology',adv:'Advanced Technology'};
+const box=(w,h,d,x,y,z,m,r)=>({k:'box',a:[w,h,d],p:[x,y,z],m,r});
+const cyl=(rt,rb,h,x,y,z,m,r,sg)=>({k:'cyl',a:[rt,rb,h,sg||28],p:[x,y,z],m,r});
+const tube=(rt,rb,h,x,y,z,m,r)=>({k:'tube',a:[rt,rb,h,44],p:[x,y,z],m,r});
+const sph=(r,x,y,z,m)=>({k:'sph',a:[r],p:[x,y,z],m});
+const tor=(R,t,x,y,z,m,r)=>({k:'tor',a:[R,t],p:[x,y,z],m,r});
+const lathe=(pts,x,y,z,m,r)=>({k:'lathe',a:[pts],p:[x,y,z],m,r});
+const gear=(rad,n,w,x,y,z,m,r)=>({k:'gear',a:[rad,n,w],p:[x,y,z],m,r});
+const helix=(R,t,turns,h,x,y,z,m,r)=>({k:'helix',a:[R,t,turns,h],p:[x,y,z],m,r});
+const path=(pts,t,m)=>({k:'path',a:[pts,t],p:[0,0,0],m});
+const P=(id,name,t,s,ex,o)=>Object.assign({id,name,t,s,ex:ex||[0,0,0],pv:[0,0,0]},o||{});
+const poly=pts=>{const L=[0];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))}const T=L[L.length-1];
+ return u=>{const d=(((u%1)+1)%1)*T;let i=1;while(i<L.length-1&&L[i]<d)i++;const a=pts[i-1],b=pts[i],k=(d-L[i-1])/((L[i]-L[i-1])||1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]}};
+const sm=x=>x*x*(3-2*x),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),fr=x=>x-Math.floor(x);
+const T=(s,fn)=>{/* template helper */return fn(s)};
+
+/* ---------- 1 SMARTPHONE ---------- */
+dev({id:'smartphone',name:'Smartphone',cat:'consumer',diff:3,feat:1,rot:[-H,0,0],fid:'simplified',
+intro:'A pocket computer that packs a display, multi-core SoC, radios, sensors and cameras into a sealed slab roughly 8 mm thick.',
+purpose:'Mobile communication, computing, imaging and navigation on a single battery.',
+how:'The SoC runs apps from RAM while a power-management IC converts the ~3.85 V cell into many regulated rails. Modems and antennas exchange RF with towers, the display controller refreshes an OLED at 60–120 Hz, and low-power sensor buses feed motion, light and touch data back to the SoC.',
+specs:[['Thickness','7–9 mm'],['SoC process','3–5 nm FinFET / GAA'],['Battery','3,500–5,000 mAh Li-ion pouch'],['Display','6.1–6.9″ OLED, 60–120 Hz'],['Radios','5G NR, LTE, Wi-Fi 6/7, BT 5, GNSS, NFC']],
+apps:['Voice, video and messaging','Photography and video capture','Mobile payments and identity','Navigation, health and AR'],
+make:()=>[
+P('display','Display panel',['A laminated stack: cover glass, capacitive touch layer, OLED emissive layer and a thin-film-transistor (TFT) backplane.','Shows images and senses finger position.','Each sub-pixel is an organic LED switched by TFTs; the driver IC scans rows at 60–120 Hz while a grid of electrodes detects touch as a local change in capacitance.','Aluminosilicate cover glass, polyimide substrate, organic emitters, indium-tin-oxide electrodes.','Receives frames from the SoC GPU over MIPI-DSI; the touch controller reports coordinates back to the SoC; the midframe supports it mechanically.','A cracked panel often keeps working, but a dead driver leaves the phone running blind. Removing it exposes the whole interior to dust and water.','OLED pixels switch fully off for black, so dark themes genuinely save power.'],
+ [box(1.56,3.3,.03,0,0,.165,'glass'),box(1.46,3.1,.012,0,0,.145,'screen')],[0,0,3]),
+P('midframe','Midframe chassis',['A machined or die-cast rim with internal ribs that forms the structural skeleton.','Holds every component rigidly and spreads heat and drop loads.','The rim carries bending loads while ribs stiffen it; the metal doubles as a heat spreader pulling heat away from the SoC and as part of the antenna system when segmented.','6000/7000-series aluminium, titanium or stainless steel; magnesium in some designs.','The display and back glass bond to it; boards and battery screw into it; antenna gaps split the rim.','Without it the phone flexes, cracks glass and detunes antennas.','Some titanium frames are 3D-printed from powder to save weight.'],
+ [box(1.6,.08,.2,0,1.66,0,'alu'),box(1.6,.08,.2,0,-1.66,0,'alu'),box(.08,3.4,.2,.76,0,0,'alu'),box(.08,3.4,.2,-.76,0,0,'alu'),box(1.5,.06,.04,0,.2,0,'alu'),box(1.5,.06,.04,0,-.3,0,'alu'),box(.06,3.2,.04,0,0,0,'alu')],[0,0,1.6]),
+P('soc','Processor (SoC)',['A system-on-chip: CPU cores, GPU, neural engine, image processor, memory controller and modem on one silicon die, with RAM stacked on top (package-on-package).','Executes all software and coordinates the other chips.','Billions of FinFET/GAA transistors form logic gates. The CPU fetches, decodes and executes instructions per clock cycle, using caches to hide RAM latency; the GPU handles parallel graphics; the NPU does matrix maths for AI. Switching transistors dissipates heat, so firmware throttles frequency when hot.','Silicon die, copper interconnect, solder balls, mould compound; DRAM die stacked above.','Reads and writes RAM through a wide bus, draws power from the PMIC, drives the display, talks to sensors and modem over I²C/SPI/PCIe, sheds heat into the midframe.','No processor means no boot. Overheating triggers throttling and shutdown; a cracked solder ball causes random reboots.','A modern SoC holds 15–20 billion transistors in ~100 mm².'],
+ [box(.45,.45,.05,.15,1.0,-.01,'black'),box(.38,.38,.012,.15,1.0,.02,'silicon')],[0,.5,.6]),
+P('board','Logic board',['A multilayer printed circuit board (8–12 layers) carrying the SoC, PMIC, RAM, flash, radio chips and connectors.','Interconnects every chip and distributes power.','Copper traces on alternating layers route high-speed signals with controlled impedance; vias connect layers; ground planes shield noise. Components are reflow-soldered.','FR-4 or high-density substrates, copper, gold-plated pads, solder.','Sits under the midframe; connects the battery, display, cameras, haptic motor and antennas via flex cables.','A broken trace or cold joint kills one function or the whole phone.','HDI boards use laser-drilled micro-vias thinner than a hair.'],
+ [box(1.4,1.5,.03,0,.85,-.05,'pcb'),box(.25,.22,.025,-.35,.55,-.03,'dark'),box(.3,.2,.025,-.3,1.2,-.03,'dark'),box(.2,.2,.025,.4,.4,-.03,'black'),box(.14,.14,.025,.45,1.45,-.03,'gold')],[0,.5,-.5]),
+P('battery','Battery',['A lithium-ion polymer pouch cell with protection circuit.','Stores energy and delivers it at ~3.85 V nominal.','Lithium ions shuttle between a graphite anode and lithium-cobalt-oxide cathode through a separator and electrolyte; charge flows externally. A protection board cuts current on over-voltage, over-current and short circuit.','Aluminium-laminate pouch, graphite, lithium metal oxide, polymer separator, organic electrolyte.','Powers the PMIC; the charging IC regulates charge current; its temperature sensor reports to the SoC.','Swelling, capacity loss or thermal runaway; removing it simply powers the phone off.','Fast charging works by splitting the battery into two cells charged in parallel at lower current each.'],
+ [box(.95,1.55,.07,-.2,-.8,-.05,'batt'),box(.5,.12,.075,-.2,-1.5,-.05,'gold')],[0,-.6,-.5]),
+P('camera','Camera module',['A stacked lens, voice-coil focus actuator and CMOS image sensor.','Converts incoming light into digital images.','Plastic aspheric lens elements focus light onto a silicon sensor where each photodiode converts photons to charge; ADCs digitise it, and the ISP in the SoC demosaics the Bayer pattern. A voice-coil motor moves the lens for autofocus.','Moulded optical plastics or glass, silicon sensor, coloured filter array, copper coil, magnets.','Streams raw pixels to the SoC ISP over MIPI-CSI; the gyro data stabilises the image.','Blurred or black photos; a stuck actuator breaks autofocus.','Phone sensors are only ~1/2″ across, so software does the heavy lifting of computational photography.'],
+ [cyl(.3,.3,.06,.4,1.3,-.16,'black',[H,0,0]),cyl(.2,.2,.07,.4,1.3,-.17,'glass',[H,0,0]),box(.22,.22,.02,.4,1.3,-.1,'silicon'),cyl(.22,.22,.06,.4,.82,-.16,'black',[H,0,0]),cyl(.14,.14,.07,.4,.82,-.17,'glass',[H,0,0])],[.4,.3,-1.7]),
+P('haptic','Haptic motor',['A small motor with an off-centre mass.','Creates vibration for alerts and tactile feedback.','Spinning (or linearly oscillating) an unbalanced mass produces a rotating force vector at the chassis. Modern phones use linear resonant actuators with magnet and coil for crisp, tunable taps.','Steel or tungsten mass, copper coil, neodymium magnet.','Driven by a haptic driver IC on the board; couples into the midframe.','No tactile feedback; a loose one rattles.','Tungsten is used because its high density gives a strong buzz in tiny volume.'],
+ [cyl(.17,.17,.35,.5,-1.2,-.05,'steel',[0,0,H]),box(.12,.14,.1,.5,-1.2,-.05,'dark')],[.5,-.8,-1.0],{pv:[.5,-1.2,-.05]}),
+P('antenna','Antenna array',['Metal strips and flexes tuned to specific radio bands.','Radiate and capture radio waves for cellular, Wi-Fi, Bluetooth and GPS.','A conductor with length near a quarter or half wavelength resonates; tuners switch capacitance to cover many bands; multiple antennas enable MIMO.','Copper or laser-direct-structured plastic traces, gold plating, flexible polyimide.','Fed by RF front-end modules on the board; the metal rim is split into segments to act as antennas.','Dropped calls and weak data; gripping the phone can detune it.','5G mmWave modules integrate tiny phased-array antennas that steer beams electronically.'],
+ [box(1.2,.02,.05,0,1.6,-.07,'gold'),box(1.2,.02,.05,0,-1.6,-.07,'gold'),box(.02,2.0,.05,-.72,.2,-.07,'gold')],[0,0,-1.6]),
+P('back','Back glass',['A glass or ceramic rear cover bonded to the frame.','Protects internals, enables wireless charging and radio transparency.','Glass is transparent to RF and magnetic fields (unlike metal), so antennas and wireless-charge coils can sit behind it.','Chemically strengthened glass, adhesive gasket, ceramic coating.','Seals against the frame with adhesive; camera lenses protrude through it.','Cracks are cosmetic until water enters.','Ion-exchange strengthening swaps sodium ions for larger potassium ions, putting the surface in compression.'],
+ [box(1.56,3.3,.03,0,0,-.13,'backglass')],[0,0,-3.2])],
+sim:{desc:'Haptic engine and SoC activity: the eccentric mass spins and shakes the chassis while power and data flow through the board.',
+steps:['Touch controller reports a tap to the SoC.','The PMIC raises supply rails for the active blocks.','The SoC loads code and data from RAM.','Haptic driver spins the mass; the chassis vibrates at ~170 Hz.','Radios exchange packets through the antenna strips.'],
+fx:F=>({pw:F.flow(poly([[-.2,-.5,.02],[-.2,.1,.02],[.15,.6,.02],[.15,1.0,.02]]),30,0x35c8ff,.07,.5),rf:F.flow(poly([[.15,1.0,.02],[0,1.5,0],[0,1.9,-.1],[0,2.6,-.3]]),24,0xffb454,.07,.4)}),
+tick:(s,P,X,F)=>{P.haptic.a.rotation.x=s.t*45;s.root.position.x=sin(s.t*45)*.012;const l=.5+.5*sin(s.t*5);F.glow(P.soc,0x35c8ff,.3+l);return `SoC load ${Math.round(30+l*60)}% · haptic 170 Hz`}}});
+
+/* ---------- 2 DSLR CAMERA ---------- */
+dev({id:'dslr',name:'DSLR Camera',cat:'consumer',diff:3,fid:'simplified',
+intro:'A single-lens reflex camera uses a moving mirror to show the photographer exactly what the lens sees, then flips away to expose the sensor.',
+purpose:'High-quality photography with interchangeable lenses and optical viewfinding.',
+how:'Light enters the lens, is focused by glass elements and limited by the aperture, then hits a 45° mirror that reflects it to the pentaprism and eyepiece. On exposure the mirror lifts, the shutter opens for a precise time, and light reaches the sensor, which converts it to a digital image.',
+specs:[['Sensor','APS-C or full-frame CMOS'],['Shutter speeds','30 s – 1/8000 s'],['Mirror travel','~2 ms'],['Mount','Bayonet, ~44 mm flange distance'],['Resolution','24–60 MP']],
+apps:['Photojournalism','Studio and wildlife photography','Cinematography','Scientific imaging'],
+make:()=>[
+P('body','Body (cut-away shell)',['The magnesium-alloy chassis and polycarbonate covering that holds all mechanisms.','Provides a light-tight, rigid reference between lens mount and sensor.','The flange distance is held to micrometres so the lens focuses exactly on the sensor plane; seals keep dust and moisture out.','Magnesium alloy, polycarbonate, rubber grip.','Carries lens mount, mirror box, shutter, sensor, battery and PCBs.','A warped body causes focus errors; leaks fog images.','Mirror boxes are painted matte black to absorb stray light.'],
+ [box(3.4,2.3,1.5,0,0,0,'shell'),box(1.3,.55,1.1,0,1.4,-.05,'shell'),box(.8,2.0,.7,-1.8,0,.4,'shell')],[0,0,0]),
+P('barrel','Lens barrel',['A cylindrical housing with focus and zoom rings.','Holds optics in precise alignment and moves groups to focus.','A focus motor (ultrasonic or stepper) slides lens groups along helical cams or linear guides.','Aluminium, engineering plastic, rubber grips.','Bolts to the body via the bayonet mount and passes electrical contacts to the camera.','Misalignment causes soft images; stuck zoom rings.','Pro lenses may contain 20+ elements in 15 groups.'],
+ [tube(.85,.85,1.6,0,0,1.55,'dark',[H,0,0]),tor(.86,.07,0,0,2.0,'rubber'),tor(.86,.07,0,0,1.3,'rubber')],[0,0,3.6]),
+P('elements','Lens elements',['Shaped pieces of optical glass with special coatings.','Bend light to form a sharp image on the sensor.','Convex elements converge rays; concave elements correct colour and distortion. Coatings reduce reflections.','Optical glass (crown/flint), fluorite, multi-layer anti-reflective coatings.','Stacked inside the barrel; the aperture sits among them.','Scratches or fungus reduce contrast; removal makes focus impossible.','Aspherical elements remove aberrations that spherical surfaces cannot.'],
+ [cyl(.72,.72,.1,0,0,2.1,'glass',[H,0,0]),cyl(.6,.6,.12,0,0,1.8,'glass',[H,0,0]),cyl(.55,.55,.1,0,0,1.0,'glass',[H,0,0])],[0,0,2.4]),
+P('aperture','Aperture diaphragm',['A ring of thin overlapping blades forming an adjustable opening.','Controls how much light passes and the depth of field.','A lever rotates the blades to change the hole diameter; f-number = focal length / diameter.','Blackened steel or composite blades.','Sits between lens elements; the camera sets it electronically.','Stuck blades give wrong exposure.','Each stop halves the area and the light.'],
+ [tor(.5,.05,0,0,1.45,'black'),...[...Array(9)].map((_,i)=>box(.3,.02,.14,.48*cos(i*TAU/9),.48*sin(i*TAU/9),1.45,'dark',[0,0,i*TAU/9+.3]))],[0,0,1.2]),
+P('mirror','Reflex mirror',['A front-surface mirror hinged at 45° behind the lens.','Redirects the image up into the viewfinder, then swings out of the way.','A spring-loaded motor mechanism lifts it in about 2 ms; a half-silvered centre passes light to the autofocus sensor.','Glass with aluminium coating, damped hinge.','Works with the shutter and the prism.','Stuck mirror blocks the sensor; misalignment spoils focus.','Mirror slap is a source of vibration at slow shutter speeds.'],
+ [box(2.2,1.3,.04,0,.05,.05,'mirror',[-.78,0,0])],[0,.9,.3],{pv:[0,.6,.0]}),
+P('prism','Pentaprism',['A five-sided glass prism.','Corrects the reversed image from the mirror for the eyepiece.','Light reflects twice inside so the image appears upright and left-right correct.','Optical glass with mirror coatings.','Receives light from the mirror; feeds the eyepiece.','No optical viewfinder image.','Cheaper cameras use hollow pentamirrors.'],
+ [cyl(.8,.6,.9,0,1.35,0,'glass',[0,0,0],5)],[0,2.0,0]),
+P('shutter','Focal-plane shutter',['Two curtains of blades that slide across the sensor.','Defines exposure time precisely.','The first curtain opens, the second follows after the exposure delay; at fast speeds a moving slit exposes the sensor.','Carbon-fibre or titanium blades.','Triggered after the mirror lifts.','Stuck curtains cause black bands.','Mechanical shutters are rated for 200,000+ actuations.'],
+ [box(2.6,1.7,.04,0,0,-.35,'dark')],[0,0,-1.3]),
+P('sensor','Image sensor',['A CMOS chip with millions of photodiodes under a colour filter array.','Converts light to an electrical image.','Photons release electrons in each pixel; voltage is read out and digitised; a Bayer filter provides colour.','Silicon, microlens array, glass cover filter.','Receives light only when the shutter opens; data goes to the image processor.','No image; dust shows as spots.','A full-frame sensor can hold >60 million pixels.'],
+ [box(2.4,1.6,.04,0,0,-.45,'silicon'),box(2.5,1.7,.02,0,0,-.5,'pcb')],[0,0,-2.4])],
+sim:{desc:'Exposure sequence: mirror down (viewfinder), mirror up, shutter opens, light hits the sensor, mirror returns.',
+steps:['Light enters the lens and is reflected up by the mirror to the viewfinder.','On shutter release the mirror flips up.','The shutter curtains open for the set exposure time.','Light reaches the sensor and charge accumulates.','Shutter closes, mirror returns, the image is read out.'],
+fx:F=>({vf:F.flow(poly([[0,0,3.4],[0,0,.1],[0,1.0,.1],[0,1.4,.1]]),30,0xffffff,.06,.5),ex:F.flow(poly([[0,0,3.4],[0,0,-.45]]),30,0x35c8ff,.06,.6)}),
+tick:(s,P,X,F)=>{const c=s.t%4;const up=c<1.8?0:c<2.2?sm((c-1.8)/.4):c<3.4?1:1-sm((c-3.4)/.6);P.mirror.a.rotation.x=-up*1.15;const sh=c>2.2&&c<3.0;P.shutter.a.position.y=sh?1.5:0;X.vf.obj.visible=up<.2;X.ex.obj.visible=sh;F.glow(P.sensor,0x35c8ff,sh?1.2:0);return c<1.8?'Viewfinder mode':c<2.2?'Mirror lifting':sh?'EXPOSURE':'Resetting'}}});
+
+/* ---------- 3 CPU & COOLER ---------- */
+const fan=(id,x,y,z,n,rad,col)=>[cyl(.32,.32,.22,x,y,z,'black'),...[...Array(n)].map((_,i)=>{const a=i*TAU/n;return box(rad*.8,.03,.3,x+cos(a)*rad*.55,y,z+sin(a)*rad*.55,col||'dark',[0,-a,.35])})];
+dev({id:'cpu',name:'CPU & Heatsink',cat:'computing',diff:4,feat:1,fid:'simplified',
+intro:'A desktop processor package sits in a socket under a copper heatpipe tower and fan that carries away up to 250 W of heat.',
+purpose:'Execute program instructions and keep the silicon within safe temperatures.',
+how:'Billions of transistors on the die switch at several GHz. Heat flows from the die through the heat spreader, thermal paste, cold plate and heatpipes into aluminium fins, where the fan pushes air across them.',
+specs:[['Die size','100–400 mm²'],['Power','65–250 W'],['Clock','3.5–6 GHz'],['Socket','LGA / PGA, 1700+ contacts'],['Heatpipes','Copper, water working fluid']],
+apps:['PCs and workstations','Servers','Gaming','Scientific computing'],
+make:()=>[
+P('socket','Socket & motherboard',['A land-grid-array socket with spring contacts mounted on the PCB.','Connects the CPU electrically to the motherboard and holds it in place.','A retention frame clamps the CPU so its pads press on spring pins carrying power and thousands of signals.','FR-4 PCB, gold-plated beryllium-copper pins, steel retention frame.','Receives power from VRMs; routes memory and PCIe lanes.','Bent pins cause missing memory channels or no boot.','A modern socket has ~1,700 contacts.'],
+ [box(5,.1,5,0,0,0,'pcb'),box(2.8,.12,2.8,0,.11,0,'black'),box(2.3,.02,2.3,0,.18,0,'gold')],[0,0,0]),
+P('substrate','CPU substrate',['The green organic PCB the die is attached to.','Fans the tiny die pads out to the socket contacts.','Multi-layer routing converts micron-scale bump pitch to millimetre-scale land pitch.','Organic laminate, copper, solder bumps.','Die sits on it; the heat spreader is glued around it.','Cracks lead to open connections.','Contains dozens of tiny decoupling capacitors.'],
+ [box(2.1,.07,2.1,0,.25,0,'pcb'),box(.12,.06,.12,.85,.3,.85,'gold'),box(.12,.06,.12,-.85,.3,.85,'gold')],[0,.5,0]),
+P('die','Silicon die',['A fingernail-sized slab of silicon holding the cores, caches and I/O.','Performs the actual computation.','Billions of transistors form gates; clocked logic moves data between registers, caches and memory. Switching and leakage convert energy to heat.','Silicon, copper interconnect, low-k dielectrics.','Reads RAM through its memory controller; heat flows up through the spreader.','No computation; local hot spots throttle or damage it.','Features are only tens of atoms across.'],
+ [box(1.0,.05,1.0,0,.3,0,'silicon')],[0,1.3,0]),
+P('ihs','Integrated heat spreader',['A nickel-plated copper lid over the die.','Spreads concentrated heat over a larger area and protects the die.','Copper conducts heat laterally to the cold plate; solder or paste fills the gap to the die.','Nickel-plated copper.','Touches the die below and the cooler cold plate above.','Delidding errors crack dies; poor contact raises temperature.','Direct-die cooling removes it for extreme overclocking.'],
+ [box(1.7,.12,1.7,0,.42,0,'steel'),box(1.9,.04,1.9,0,.37,0,'steel')],[0,2.2,0]),
+P('cold','Cold plate & heatpipes',['A flat copper base with sealed heatpipes soldered into it.','Captures heat from the spreader and transports it to the fins.','Heatpipes contain a wick and a little water; liquid evaporates at the hot end, vapour travels to the cool end, condenses and returns by capillary action.','Copper, sintered copper wick, distilled water.','Sits on the spreader (with thermal paste) and passes heat to the fins.','CPU overheats in seconds and throttles.','A heatpipe can conduct heat hundreds of times better than solid copper.'],
+ [box(1.8,.14,1.8,0,.6,0,'copper'),...[-.6,-.2,.2,.6].map(x=>cyl(.08,.08,2.2,x,1.7,0,'copper'))],[0,3.2,0]),
+P('fins','Fin stack',['A tower of thin aluminium fins.','Provides large surface area for air to remove heat.','Heat conducted into thin fins is carried away by forced convection; area × airflow sets cooling capacity.','Aluminium, nickel-plated copper.','Heatpipes pass through; the fan blows through the fins.','Dust-clogged fins cause thermal throttling.','Fin spacing is a trade-off between area and airflow resistance.'],
+ [...[...Array(14)].map((_,i)=>box(2.6,.03,2.6,0,1.15+i*.13,0,'alu'))],[0,4.7,0]),
+P('fan','Cooling fan',['An axial fan with 7–9 curved blades.','Moves air through the fins.','A brushless motor spins the impeller; curved blades convert rotation to pressure and flow. PWM controls speed.','Plastic frame and blades, copper stator, steel bearing.','Powered from the motherboard fan header; speed follows the CPU temperature.','No airflow; temperature climbs and the CPU throttles.','Quiet fans use fluid-dynamic bearings.'],
+ [...fan('f',0,3.3,0,9,1.1)],[0,6.4,0],{pv:[0,3.3,0]})],
+sim:{desc:'Heat path from silicon to air: the die dissipates power, heat conducts upward through the spreader, heatpipes and fins, and the fan removes it.',
+steps:['Transistors switch and dissipate watts as heat.','Heat conducts through the die and heat spreader.','Heatpipe fluid evaporates, carrying heat to the fins.','The fan blows air through the fins, carrying heat away.','Vapour condenses and returns to the base.'],
+fx:F=>({heat:F.flow(poly([[0,.35,0],[0,.9,0],[0,2.0,0],[0,3.0,0],[0,4.2,0]]),60,0xff7a3a,.08,.25),air:F.flow(poly([[0,5.8,0],[0,1.5,0]]),30,0x9fd8ff,.06,.7)}),
+tick:(s,P,X,F)=>{P.fan.a.rotation.y=-s.t*14;const l=.5+.5*sin(s.t*.8);F.glow(P.die,0xff5a20,.5+l);return `Die ${Math.round(58+l*22)} °C · Fan ${Math.round(1200+l*900)} RPM`}}});
+
+/* ---------- 4 GPU ---------- */
+dev({id:'gpu',name:'Graphics Card',cat:'computing',diff:4,fid:'simplified',
+intro:'A discrete GPU board combines a massively parallel processor, fast graphics memory, power stages and a dual-fan cooler.',
+purpose:'Render images and accelerate parallel workloads such as AI and simulation.',
+how:'Thousands of small cores run the same program on many pixels or data elements at once. GDDR memory feeds them at 500+ GB/s, VRM stages convert 12 V to ~1 V at hundreds of amps, and the cooler dumps up to 300 W.',
+specs:[['Cores','Thousands of shader cores'],['Memory','8–24 GB GDDR6/6X'],['Bandwidth','400–1000 GB/s'],['Board power','150–450 W'],['Interface','PCIe 4.0/5.0 ×16']],
+apps:['Gaming and real-time graphics','Machine-learning training and inference','Video editing','Scientific simulation'],
+make:()=>{const gf=(id,x)=>P(id,'Fan',['An axial fan with 9 blades.','Pushes air through the heatsink fins.','A brushless motor spins the blades; many cards stop the fans entirely at low load.','Plastic, copper coil, bearings.','Driven by PWM from the card controller.','Throttling and shutdown when failed.','Blade tips use a ring to boost pressure.'],fan('f',x,1.4,0,9,.9),[0,3.2,0],{pv:[x,1.4,0]});
+ return[
+P('back','Backplate',['A thin metal plate on the underside.','Stiffens the PCB and spreads heat from rear components.','Thermal pads move heat from the VRM and memory into the plate.','Aluminium or steel.','Bolts to the cooler through the PCB.','PCB sags and cracks without it.','Some backplates carry cooling for rear-mounted memory.'],
+ [box(6,.04,2.3,0,-.12,0,'dark')],[0,-2.2,0]),
+P('pcb','Circuit board & PCIe edge',['A 10–14 layer PCB with gold edge fingers.','Connects GPU, memory and power stages.','Short matched traces carry GDDR signals at many Gbps; heavy copper planes carry power.','FR-4, copper, gold plating.','Plugs into the motherboard PCIe slot; draws extra power through connectors.','Damaged traces cause artifacts or no signal.','Memory traces are length-matched to picoseconds.'],
+ [box(6,.1,2.4,0,0,0,'pcb'),box(2.8,.02,.12,-1.2,-.02,1.28,'gold')],[0,0,0]),
+P('gpu','GPU die & package',['A large silicon die on a substrate.','Performs graphics and compute.','Streaming multiprocessors execute thousands of threads in lockstep groups.','Silicon, copper, solder.','Reads memory over a wide bus; heat goes to the cold plate.','No image output.','Largest GPU dies approach 800 mm².'],
+ [box(1.3,.08,1.3,.6,.09,0,'black'),box(.75,.05,.75,.6,.15,0,'silicon')],[0,1.6,0]),
+P('vram','GDDR memory',['Six to twelve DRAM packages around the GPU.','Provides high-bandwidth frame and texture storage.','Data is transferred at multiple bits per clock on a wide bus.','Silicon, mould compound.','Connected to the GPU by short traces.','Memory errors produce artifacts.','GDDR6X uses four-level signalling (PAM4).'],
+ [...[[-.9,-.8],[-.9,0],[-.9,.8],[2.0,-.7],[2.0,0],[2.0,.7]].map(p=>box(.45,.1,.45,p[0]+.1,.1,p[1],'black'))],[0,.9,0]),
+P('vrm','Power stages',['Inductors, MOSFETs and capacitors.','Convert 12 V to ~1 V at hundreds of amps.','Multi-phase buck converters switch hundreds of kHz.','Ferrite, copper, silicon MOSFETs.','Fed from the PCIe power connectors.','Voltage instability; crashes.','A high-end GPU may use 16+ phases.'],
+ [...[...Array(8)].map((_,i)=>box(.32,.28,.32,-2.6+i*.4,.18,-.95,'dark')),box(.5,.2,.7,-2.7,.14,.2,'black')],[0,.9,-1.2]),
+P('sink','Heatsink',['A copper base and vapour chamber with an array of fins.','Moves heat from the GPU into air.','Vapour chamber spreads heat; fins increase surface area.','Copper, aluminium.','Mounted on the GPU die; fans blow through.','Overheating causes clock throttling.','Large cards occupy three slots.'],
+ [box(1.8,.14,1.8,.6,.3,0,'copper'),...[...Array(26)].map((_,i)=>box(.03,.6,2.2,-2.4+i*.19,.85,0,'alu'))],[0,2.4,0]),
+gf('fan1',-1.4),gf('fan2',1.9)]},
+sim:{desc:'Cooling and parallel compute: the GPU die pulses with load while both fans push air through the heatsink.',
+steps:['The GPU schedules thousands of threads across its cores.','Memory feeds data at several hundred GB/s.','VRM stages deliver power to the die.','Heat spreads through the vapour chamber into the fins.','Fans blow air through the fins and out of the card.'],
+fx:F=>({air:F.flow(poly([[-2.4,2.0,0],[-2.4,.9,0],[2.8,.9,0]]),40,0x9fd8ff,.06,.4),heat:F.flow(poly([[.6,.2,0],[.6,.8,0],[.6,1.8,0]]),30,0xff7a3a,.08,.3)}),
+tick:(s,P,X,F)=>{P.fan1.a.rotation.y=-s.t*12;P.fan2.a.rotation.y=-s.t*12;const l=.5+.5*sin(s.t*.9);F.glow(P.gpu,0xff5a20,.6+l);return `GPU load ${Math.round(40+l*55)}% · ${Math.round(55+l*25)} °C`}}});
+
+/* ---------- 5 ROBOTIC ARM ---------- */
+dev({id:'robotarm',name:'6-Axis Robotic Arm',cat:'robotics',diff:4,feat:1,fid:'simplified',
+intro:'An articulated industrial arm uses serial rotary joints, each with a motor and reducer, to place a tool anywhere in its workspace.',
+purpose:'Repeatable, precise manipulation in manufacturing.',
+how:'Each joint contains a servo motor, a harmonic or cycloidal reducer and an encoder. A controller solves inverse kinematics to compute joint angles that put the tool at a requested pose, then closes position loops on every joint.',
+specs:[['Axes','6 rotary'],['Reach','0.5–3.5 m'],['Repeatability','±0.02–0.1 mm'],['Payload','3–500 kg'],['Reducers','Harmonic / cycloidal, 50–160:1']],
+apps:['Welding and painting','Pick-and-place','Machine tending','Surgery assistance'],
+make:()=>[
+P('base','Base',['A heavy cast pedestal bolted to the floor.','Provides a rigid foundation and houses cabling.','Mass and a wide footprint absorb reaction torque from fast motions.','Cast iron or aluminium.','Supports the turret bearing.','Without rigidity the tool path wobbles.','Bases are often filled with mass to reduce vibration.'],
+ [cyl(1.2,1.4,.5,0,.25,0,'dark'),cyl(.9,.9,.1,0,.55,0,'steel')],[0,0,0]),
+P('turret','Turret (axis 1)',['A rotating shoulder housing.','Swings the arm around the vertical axis.','A servo drives a harmonic reducer to rotate the turret; an encoder measures angle.','Aluminium castings, steel gears.','Rides on a crossed-roller bearing atop the base.','The arm cannot rotate or aim.','Harmonic drives provide near-zero backlash.'],
+ [cyl(.85,.85,.7,0,.9,0,'orange'),box(.9,.8,1.4,0,1.4,0,'orange')],[0,.9,0],{pv:[0,.5,0]}),
+P('upper','Upper arm (axis 2)',['A hollow link with a joint at the shoulder.','Raises and lowers the arm.','Shoulder motor torque lifts the arm against gravity; brakes hold position when power is off.','Cast aluminium, steel hubs.','Pivots on the turret; supports the forearm.','Arm collapses if the brake fails.','Counterbalance springs often offset arm weight.'],
+ [cyl(.5,.5,1.5,0,1.5,0,'dark',[H,0,0]),box(.55,2.1,.6,0,2.55,0,'orange')],[0,.9,0],{par:'turret',pv:[0,1.5,0]}),
+P('fore','Forearm (axis 3)',['The second link with an elbow joint.','Extends reach.','An elbow servo rotates it relative to the upper arm; the forearm houses wrist motors.','Aluminium, steel.','Rides on the upper arm; carries the wrist.','Reduced reach.','Motors are often housed in the forearm to reduce inertia.'],
+ [cyl(.4,.4,.8,0,3.6,0,'dark',[H,0,0]),box(.42,1.6,.5,0,4.4,0,'orange')],[0,.9,0],{par:'upper',pv:[0,3.6,0]}),
+P('wrist','Wrist (axes 4–6)',['A compact three-axis wrist.','Orients the tool.','Three intersecting axes give any orientation; small motors drive lightweight reducers.','Steel, aluminium.','Carries the gripper; wires pass through hollow shafts.','Tool cannot be oriented.','A spherical wrist makes inverse kinematics solvable in closed form.'],
+ [cyl(.3,.3,.5,0,5.3,0,'steel'),box(.4,.2,.4,0,5.55,0,'dark')],[0,.8,0],{par:'fore',pv:[0,5.2,0]}),
+P('grip','Gripper',['Parallel-jaw end effector.','Grasps parts.','A pneumatic or electric actuator drives two fingers along a guide.','Steel, aluminium, rubber pads.','Mounted on the wrist flange; fed with air or power.','Parts are dropped.','Grippers may include force sensors.'],
+ [box(.8,.15,.4,0,5.8,0,'dark'),box(.1,.5,.2,-.3,6.1,0,'steel'),box(.1,.5,.2,.3,6.1,0,'steel')],[0,.8,0],{par:'wrist',pv:[0,5.7,0]})],
+sim:{desc:'Joint motion: every link is driven by a servo; the gripper opens and closes at the end.',
+steps:['The controller computes joint angles with inverse kinematics.','Servos rotate the joints through reducers.','Encoders feed position back to the controller.','The wrist orients the tool.','The gripper closes on the object.'],
+fx:F=>({}),
+tick:(s,P,X,F)=>{P.turret.a.rotation.y=sin(s.t*.5)*1.1;P.upper.a.rotation.z=sin(s.t*.7)*.55;P.fore.a.rotation.z=sin(s.t*.9+1)*.9;P.wrist.a.rotation.y=s.t*1.3;const o=.5+.5*sin(s.t*2);P.grip.vis.children[1].position.x=-.3-o*.2;P.grip.vis.children[2].position.x=.3+o*.2;return `J1 ${(sin(s.t*.5)*63|0)}° · J2 ${(sin(s.t*.7)*31|0)}° · J3 ${(sin(s.t*.9+1)*52|0)}°`}}});
+
+/* ---------- 6 QUADCOPTER ---------- */
+const motor=(id,x,z)=>P('m'+id,'Brushless motor '+id,['An outrunner BLDC motor.','Spins the propeller.','Electronic speed controllers energise the stator windings in sequence so permanent magnets on the rotor bell follow.','Copper, steel, neodymium.','Driven by an ESC; the prop mounts on the shaft.','Loss of thrust at one corner flips the craft.','Motors reach 20,000+ RPM.'],[cyl(.28,.28,.4,x,.15,z,'alu'),cyl(.1,.1,.2,x,.4,z,'dark')],[0,.9,0],{pv:[x,.15,z]});
+const propP=(id,x,z)=>P('p'+id,'Propeller '+id,['A twisted airfoil blade pair.','Converts rotation to thrust.','Each blade is an airfoil; angle of attack generates lift. Alternate propellers spin opposite ways to cancel torque.','Carbon-fibre-reinforced plastic.','Mounted on the motor shaft.','Imbalance causes vibration.','Tips can approach Mach 0.5.'],[box(2.0,.03,.22,x,.45,z,'black',[0,.3,0]),cyl(.12,.12,.06,x,.46,z,'steel')],[0,2.2,0],{pv:[x,.45,z]});
+dev({id:'drone',name:'Quadcopter Drone',cat:'robotics',diff:3,fid:'simplified',
+intro:'A multirotor that flies by varying the speed of four propellers, stabilised hundreds of times per second by a flight controller.',
+purpose:'Aerial platform for imaging, inspection and delivery.',
+how:'Four motors with props generate thrust. Changing relative speeds produces roll, pitch and yaw; the flight controller fuses IMU data and runs PID loops at 1–8 kHz to keep the craft stable.',
+specs:[['Motors','4 × brushless'],['Battery','3S–6S LiPo'],['Control loop','1–8 kHz'],['Flight time','15–35 min'],['Sensors','IMU, barometer, GPS']],
+apps:['Aerial photography','Inspection and mapping','Agriculture','Delivery'],
+make:()=>{const S=1.84;return[
+P('frame','Frame',['A carbon-fibre X frame.','Holds motors, battery and electronics.','Stiff arms resist vibration.','Carbon fibre.','Motors bolt to arm ends.','Cracked arms cause oscillation or crashes.','Stiffness raises motor resonant frequency.'],
+ [box(1.4,.12,1.0,0,0,0,'dark'),box(.18,.1,5.2,0,0,0,'black',[0,.785,0]),box(.18,.1,5.2,0,0,0,'black',[0,-.785,0])],[0,0,0]),
+P('battery','LiPo battery',['A lithium-polymer pack.','Stores energy.','Cells in series raise voltage; discharge rates reach 100 A+.','Lithium polymer, copper.','Powers ESCs and electronics.','Power loss; swelling is a fire hazard.','Specific energy ~150–250 Wh/kg.'],
+ [box(1.1,.35,.5,0,-.3,0,'blue')],[0,-1.5,0]),
+P('fc','Flight controller',['A PCB with IMU and microcontroller.','Stabilises the aircraft.','Gyro/accelerometer data pass through filters and PID loops that command motor speeds.','FR-4, silicon.','Receives radio commands; outputs PWM to ESCs.','Uncontrolled flight.','Loops run at several kHz.'],
+ [box(.6,.06,.6,0,.2,0,'pcb'),box(.16,.1,.16,0,.28,0,'black')],[0,1.3,0]),
+P('gimbal','Camera gimbal',['A stabilised camera mount.','Keeps the camera steady.','Brushless motors counter motion detected by the IMU.','Plastic, aluminium.','Mounted at the nose.','Shaky footage.','Updates at kHz rates.'],
+ [sph(.25,0,-.1,.75,'black'),cyl(.12,.12,.1,0,-.1,.98,'glass',[H,0,0])],[0,-.4,1.8]),
+motor(1,S,S),motor(2,-S,S),motor(3,S,-S),motor(4,-S,-S),propP(1,S,S),propP(2,-S,S),propP(3,S,-S),propP(4,-S,-S)]},
+sim:{desc:'Stabilisation: the craft tilts and the flight controller raises thrust on the low side while props spin.',
+steps:['IMU measures tilt.','PID loop computes corrections.','Motor speeds are differentially adjusted.','Thrust differences restore level.'],
+fx:F=>({}),
+tick:(s,P,X,F)=>{const r=sin(s.t*.8)*.2;s.root.rotation.z=r;for(let i=1;i<=4;i++){const d=(i%2?1:-1)*(i<3?1:-1)*(i==1||i==3?1:1);const sp=(i==1||i==4?1:-1);const k=45+(i%2?1:-1)*r*60;P['p'+i].a.rotation.y=(s.t)*k*sp;P['m'+i].a.rotation.y=s.t*k*sp}return `Roll ${(r*57|0)}° · left ${Math.round(5200-r*3000)} / right ${Math.round(5200+r*3000)} RPM`}}});
+
+/* ---------- 7 INLINE-4 ENGINE ---------- */
+const eR=.5,eL=1.6,eZ=[-1.65,-.55,.55,1.65],eOff=[0,540,180,360],ePh=[0,PI,PI,0];
+const eY=th=>eR*cos(th)+Math.sqrt(eL*eL-eR*eR*sin(th)**2);
+const pist=i=>P('pis'+(i+1),'Piston '+(i+1),['A forged aluminium cylinder with rings.','Transfers combustion pressure to the connecting rod.','Gas pressure pushes the piston down; rings seal the gap and wipe oil.','Forged aluminium alloy, steel rings.','Connects to the rod via the gudgeon pin.','Seizure or burnt piston causes loss of compression.','Piston acceleration can exceed 2,000 g.'],[cyl(.44,.44,.55,0,2.3,eZ[i],'alu'),tor(.44,.025,0,2.52,eZ[i],'steel',[H,0,0]),cyl(.08,.08,.7,0,2.1,eZ[i],'steel',[H,0,0])],[0,1.0,0],{pv:[0,2.1,eZ[i]]});
+const rod=i=>P('rod'+(i+1),'Connecting rod '+(i+1),['An I-beam steel link.','Converts piston linear motion into crank rotation.','Carries compressive and tensile loads each stroke.','Forged steel or titanium.','Connects pin to crank journal.','Rod failure destroys the engine.','Peak loads exceed several tonnes.'],[box(.14,1.6,.1,0,1.3,eZ[i],'steel'),cyl(.2,.2,.18,0,.5,eZ[i],'steel',[H,0,0]),cyl(.12,.12,.16,0,2.1,eZ[i],'steel',[H,0,0])],[0,-1.0,0],{pv:[0,.5,eZ[i]]});
+dev({id:'engine',name:'Inline-4 Engine',cat:'auto',diff:4,feat:1,fid:'simplified',
+intro:'A four-cylinder internal combustion engine burns fuel inside cylinders to push pistons, which turn a crankshaft.',
+purpose:'Convert chemical energy in fuel into rotational mechanical power.',
+how:'Each cylinder repeats a four-stroke cycle — intake, compression, power, exhaust — over two crank revolutions. Valves open and close via camshafts; a firing order of 1-3-4-2 balances the engine.',
+specs:[['Configuration','Inline-4, DOHC'],['Displacement','1.5–2.5 L'],['Compression ratio','10:1 – 13:1'],['Peak power','100–250 kW'],['Redline','6,500–7,500 RPM']],
+apps:['Passenger cars','Generators and pumps','Small aircraft','Motorcycles'],
+make:()=>[
+P('block','Engine block (cut-away)',['The cast structure containing the cylinder bores and crankcase.','Holds pistons and crankshaft and carries coolant and oil passages.','Cylinder walls guide pistons; water jackets remove heat.','Cast iron or aluminium.','Supports the head, crank bearings, and accessories.','Cracked block is fatal.','Aluminium blocks use iron sleeves.'],
+ [box(1.4,2.2,5.1,0,1.55,0,'shell'),box(1.6,.9,5.3,0,-.25,0,'shell')],[0,0,0]),
+P('head','Cylinder head',['The cap above the cylinders.','Contains valves, ports and spark plugs.','Intake and exhaust ports direct gas flow.','Cast aluminium.','Seals via head gasket; houses cam and valves.','Blown gasket causes overheating.','Combustion chamber shape drives efficiency.'],
+ [box(1.5,.7,5.3,0,3.25,0,'alu')],[0,3.4,0]),
+P('cam','Camshaft',['A shaft with egg-shaped lobes.','Opens valves at precise times.','Lobes push followers; spring return closes the valves; driven at half crank speed.','Forged steel.','Driven by a chain or belt from the crank.','Valves stay closed; no run.','Variable cam timing adjusts phase.'],
+ [cyl(.1,.1,5,0,3.75,0,'steel',[H,0,0]),...eZ.map(z=>box(.4,.14,.2,0,3.75,z,'steel'))],[0,5.2,0],{pv:[0,3.75,0]}),
+P('valves','Valves & springs',['Eight poppet valves.','Admit air-fuel mixture and release exhaust.','A cam lobe pushes the valve open; a spring closes it.','Steel, sodium-filled stems for exhaust.','Seat in the head.','Leaking valves lose compression.','Exhaust valves run red-hot.'],
+ [...eZ.flatMap(z=>[cyl(.03,.14,.7,-.25,3.05,z,'steel'),cyl(.03,.14,.7,.25,3.05,z,'steel')])],[0,2.2,0]),
+pist(0),pist(1),pist(2),pist(3),rod(0),rod(1),rod(2),rod(3),
+P('crank','Crankshaft',['A forged shaft with offset journals.','Converts reciprocating motion to rotation.','Throws offset by the stroke; counterweights balance.','Forged steel.','Rods bolt to pins; main bearings carry it.','Fracture destroys the engine.','Crank throw sets the stroke.'],
+ [cyl(.25,.25,5.4,0,0,0,'steel',[H,0,0]),...eZ.flatMap((z,i)=>[cyl(.2,.2,.45,0,i==1||i==2?-.5:.5,z,'steel',[H,0,0]),box(.4,.9,.1,0,i==1||i==2?-.25:.25,z-.25,'steel'),box(.4,.9,.1,0,i==1||i==2?-.25:.25,z+.25,'steel')])],[0,-2.4,0]),
+P('fly','Flywheel',['A heavy disc at the crank end.','Smooths torque pulses and carries the clutch.','Stores kinetic energy between power strokes.','Cast iron or steel.','Bolts to the crank.','Rough running.','Ring gear meshes with the starter.'],
+ [cyl(.9,.9,.25,0,0,3.0,'steel',[H,0,0])],[0,0,2.6])],
+sim:{desc:'Four-stroke cycle shown on all cylinders in firing order 1-3-4-2, with valve lift and combustion.',
+steps:['Intake: piston descends, intake valve opens.','Compression: valves closed, piston rises.','Power: spark ignites the mixture, pressure drives the piston down.','Exhaust: exhaust valve opens; piston pushes gas out.'],
+fx:F=>({fire:eZ.map(z=>{const m=F.glowSphere(.4,0xff7a1a);m.position.set(0,2.8,z);return m})}),
+tick:(s,P,X,F)=>{const a=(s.t*3)%(4*PI),th=a%TAU;const names=['Intake','Compression','Power','Exhaust'];
+ for(let i=0;i<4;i++){const t2=th+ePh[i];const y=eY(t2);P['pis'+(i+1)].a.position.y=y-2.1;const px=eR*sin(t2),py=eR*cos(t2);const ra=P['rod'+(i+1)].a;ra.position.set(px,py-.5,0);ra.rotation.z=Math.asin(px/eL);
+  const ph=(((a*57.2958-eOff[i])%720)+720)%720;const f=X.fire[i];const pw=ph>=360&&ph<540;f.visible=pw&&ph<470;f.scale.setScalar(pw?1-(ph-360)/130*.6:.1);f.position.y=y+.9;
+  const iv=ph<180?sin(ph/180*PI)*.25:0,ev=ph>=540?sin((ph-540)/180*PI)*.25:0;P.valves.vis.children[i*2].position.y=-iv;P.valves.vis.children[i*2+1].position.y=-ev;}
+ P.crank.a.rotation.z=-th;P.fly.a.rotation.z=-th;P.cam.a.rotation.z=-a/2;
+ const ph1=a*57.2958;return `Cyl 1: ${names[Math.floor(ph1/180)%4]} · ${Math.round(th*57.3)}° crank · 1-3-4-2`}}});
+
+/* ---------- 8 DISC BRAKE ---------- */
+dev({id:'brake',name:'Disc Brake',cat:'auto',diff:2,fid:'simplified',
+intro:'A caliper squeezes friction pads against a spinning rotor, converting a vehicle\'s kinetic energy into heat.',
+purpose:'Slow or stop a vehicle and hold it stationary.',
+how:'Pressing the pedal pressurises brake fluid. The fluid pushes caliper pistons, which clamp the pads on both faces of the rotor; friction converts motion to heat that the rotor dissipates into the airflow.',
+specs:[['Fluid pressure','Up to ~100–150 bar'],['Rotor diameter','280–400 mm'],['Rotor temp (hard stop)','300–700 °C'],['Pad friction coeff.','0.35–0.5'],['Fluid','DOT 4 glycol, boils >230 °C']],
+apps:['Cars and motorcycles','Trains','Aircraft','Industrial machines'],
+make:()=>[
+P('hub','Wheel hub',['A flanged steel hub with bearings and wheel studs.','Carries the wheel and rotor.','Bearings let the hub spin with minimal friction.','Forged steel, bearing steel.','Rotor bolts to it; wheel bolts to it.','Wheel wobble or noise.','Hub bearings are sealed for life.'],
+ [cyl(.9,.9,.6,-.62,0,0,'steel',[0,0,H]),...[...Array(5)].map((_,i)=>cyl(.07,.07,.5,-.62,.65*cos(i*TAU/5),.65*sin(i*TAU/5),'dark',[0,0,H],10))],[-3.2,0,0],{pv:[-.62,0,0]}),
+P('rotor','Brake rotor',['A vented disc with cross-drilled holes.','Provides the surface the pads grip.','Absorbs and dissipates heat through internal vanes and holes.','Cast iron, carbon-ceramic.','Pads clamp it; hub carries it.','Warped rotors cause pulsation.','Carbon-ceramic rotors survive 1000 °C.'],
+ [cyl(2,2,.18,0,0,0,'steel',[0,0,H],56),cyl(1.0,1.0,.4,-.22,0,0,'steel',[0,0,H]),...[...Array(14)].map((_,i)=>cyl(.1,.1,.2,0,1.5*cos(i*TAU/14),1.5*sin(i*TAU/14),'dark',[0,0,H],10))],[-1.2,0,0],{pv:[0,0,0]}),
+P('caliper','Brake caliper',['A bridge-like housing straddling the rotor.','Holds the pads and piston.','Hydraulic pressure in the cylinder pushes the piston; reaction clamps from the other side.','Cast aluminium.','Fed with brake fluid; bolts to the knuckle.','Fluid leaks lose braking.','Multi-piston calipers spread pressure evenly.'],
+ [box(.5,1.1,1.5,-.62,1.5,0,'red'),box(.5,1.1,1.5,.62,1.5,0,'red'),box(1.7,.3,1.5,0,2.1,0,'red')],[0,2.4,0]),
+P('pad1','Inner pad',['A friction material bonded to a steel plate.','Creates the braking friction.','Pad compound transfers material onto the rotor, creating a friction film.','Ceramic, semi-metallic.','Pushed by the piston.','Metal-on-metal grinding when worn out.','Wear sensors squeal at low thickness.'],
+ [box(.12,.8,1.1,-.2,1.5,0,'orange')],[-1.6,.8,0],{pv:[-.2,1.5,0]}),
+P('pad2','Outer pad',['The opposite friction pad.','Clamps from the outer side.','Pulled by caliper sliding reaction.','Same compounds.','Contacts the rotor face.','Uneven wear leads to pull to one side.','Pads can reach 600 °C.'],
+ [box(.12,.8,1.1,.2,1.5,0,'orange')],[1.6,.8,0],{pv:[.2,1.5,0]}),
+P('piston','Caliper piston',['A cylindrical hydraulic piston.','Pushes the inner pad.','Fluid pressure × area gives clamping force; the seal retracts it slightly after release.','Aluminium, phenolic, stainless.','Presses the pad; sealed by a square-section ring.','Stuck pistons drag or fail to brake.','Square seals provide automatic pad retraction.'],
+ [cyl(.4,.4,.4,-.5,1.5,0,'alu',[0,0,H])],[-3.0,.5,0],{pv:[-.5,1.5,0]})],
+sim:{desc:'Brake application: fluid pressure pushes the pistons, the pads clamp the rotor and it slows and glows with heat.',
+steps:['Pedal force pressurises fluid.','Fluid pushes the piston.','Pads clamp the rotor.','Friction converts kinetic energy into heat.','Rotor slows.'],
+fx:F=>({a:{ang:0}}),
+tick:(s,P,X,F)=>{const p=.5-.5*cos(s.t*.9);const w=9*(1-.85*p);X.a.ang+=w*s.dt;P.rotor.a.rotation.x=-X.a.ang;P.hub.a.rotation.x=-X.a.ang;P.pad1.a.position.x=.07*p;P.pad2.a.position.x=-.07*p;P.piston.a.position.x=.07*p;F.glow(P.rotor,0xff4a10,p*1.4);return `Pressure ${Math.round(p*110)} bar · ${Math.round(w*60/TAU*4)} RPM`}}});
+
+/* ---------- 9 TURBOFAN ---------- */
+dev({id:'turbofan',name:'Turbofan Jet Engine',cat:'aero',diff:5,feat:1,fid:'simplified',
+intro:'A high-bypass turbofan accelerates a large mass of air with a fan, while a gas-turbine core powers the fan and compressors.',
+purpose:'Efficient thrust for airliners.',
+how:'The fan drives air into the bypass duct (about 80% of thrust) and the core. Compressors raise core air pressure 30–50×; fuel burns in the combustor; hot gas expands through turbines, which drive the compressors and fan; the remainder exits the nozzle.',
+specs:[['Bypass ratio','8:1 – 12:1'],['Overall pressure ratio','35–50:1'],['Turbine inlet temp','1,500–1,700 °C'],['Thrust','100–500 kN'],['Fan diameter','2–3.4 m']],
+apps:['Commercial airliners','Transports','Business jets','Military aircraft'],
+make:()=>[
+P('nacelle','Nacelle & core cowl',['The aerodynamic outer shell.','Guides airflow and contains the bypass duct.','Smooth inlet lip and acoustic liners reduce drag and noise.','Aluminium, composites.','Wraps fan and core.','Inlet disturbance causes stalls.','Acoustic liners absorb fan tones.'],
+ [tube(1.65,1.65,4.2,0,0,1.4,'shell',[H,0,0]),tube(.85,.8,4.0,0,0,.1,'shell',[H,0,0])],[0,2.8,0]),
+P('fan','Fan',['A large fan of wide-chord blades.','Accelerates bypass air and feeds the core.','Rotor blades add momentum; fan produces most thrust.','Titanium or carbon-fibre composite.','Driven by the low-pressure turbine through the shaft.','Bird strikes can damage blades; engines must contain a lost blade.','Fan tip speeds are near supersonic.'],
+ [cyl(.05,.55,.5,0,0,3.05,'steel',[H,0,0]),...[...Array(18)].map((_,i)=>{const a=i*TAU/18;return box(.95,.25,.03,cos(a)*1.0,sin(a)*1.0,2.8,'alu',[.35,0,a])})],[0,0,3.0],{pv:[0,0,2.8]}),
+P('comp','Compressor',['Multiple stages of rotor and stator blades.','Compress incoming air.','Each stage raises pressure slightly; stators straighten flow.','Titanium, nickel alloy.','Driven by the high-pressure turbine.','Compressor stall causes surge.','Variable stator vanes keep stages stable.'],
+ [...[...Array(7)].map((_,i)=>cyl(.75-.05*i,.75-.05*i,.12,0,0,2.0-.28*i,'steel',[H,0,0]))],[0,0,1.6],{pv:[0,0,1.2]}),
+P('comb','Combustor',['An annular chamber where fuel burns.','Heats compressed air.','Fuel is sprayed and ignited; cooling air protects walls.','Nickel superalloy with ceramic coating.','Between compressor and turbine.','Hot spots damage the turbine.','Flame temperature exceeds metal melting point.'],
+ [tube(.7,.7,.9,0,0,-.4,'orange',[H,0,0]),tube(.38,.38,.9,0,0,-.4,'dark',[H,0,0])],[0,0,0]),
+P('turb','Turbine',['Stages of blades.','Extract energy from hot gas to drive the compressor and fan.','Hot gas expands across blades, spinning them.','Single-crystal nickel superalloy.','Connected to compressor/fan via shafts.','Failure causes loss of power.','Blades are air-cooled internally.'],
+ [...[...Array(4)].map((_,i)=>cyl(.5+.05*i,.5+.05*i,.1,0,0,-1.3-.3*i,'dark',[H,0,0]))],[0,0,-1.6],{pv:[0,0,-1.8]}),
+P('nozzle','Exhaust nozzle & cone',['A tapered duct and tail cone.','Accelerates the exhaust.','Shaped to maximise thrust.','Titanium, heat-resistant alloy.','Behind the turbine.','Reduced thrust.','Chevrons reduce noise.'],
+ [tube(.9,.75,.8,0,0,-2.9,'steel',[H,0,0]),cyl(.55,.02,1.4,0,0,-3.3,'steel',[H,0,0])],[0,0,-3.4]),
+P('shaft','Core shaft',['A concentric hollow shaft.','Transfers turbine power to compressor and fan.','Torque transmitted along the axis.','High-strength steel.','Connected to turbine and compressor.','Shaft failure destroys engine.','Rotates at ~10,000+ RPM.'],
+ [cyl(.12,.12,5.6,0,0,.3,'steel',[H,0,0])],[0,-2.6,0])],
+sim:{desc:'Core and bypass airflow: the fan accelerates air, the core compresses and heats it, and the turbine drives everything.',
+steps:['Fan draws air in; most goes around the core (bypass).','Core air is compressed.','Fuel is burned in the combustor.','Hot gas spins the turbine which drives the compressor and fan.','Exhaust leaves the nozzle producing thrust.'],
+fx:F=>({core:F.flow((u,i)=>{const a=i*2.4,r=.35+.25*fr(i*.37);const z=3.6-u*4.2;return[cos(a)*r,sin(a)*r,z]},50,0x7fd8ff,.07,.35),byp:F.flow((u,i)=>{const a=i*2.4;const r=1.05+.4*fr(i*.37);return[cos(a)*r,sin(a)*r,3.6-u*8.4]},70,0x9fe0ff,.06,.45),hot:F.flow((u,i)=>{const a=i*2.4,r=.1+.4*fr(i*.37)*(1+u);return[cos(a)*r,sin(a)*r,-.4-u*4.6]},50,0xff8a30,.08,.45)}),
+tick:(s,P,X,F)=>{P.fan.a.rotation.z=-s.t*5;P.comp.a.rotation.z=-s.t*9;P.turb.a.rotation.z=-s.t*9;P.shaft.a.rotation.z=-s.t*9;F.glow(P.comb,0xff6a20,.9+.3*sin(s.t*20));return 'N1 2,400 · N2 11,000 RPM · thrust ≈ 120 kN'}}});
+
+/* ---------- 10 ROCKET ENGINE ---------- */
+const rb=(x,z)=>[cyl(.08,.08,.8,x,2.9,z,'steel'),cyl(.08,.08,1.2,x-.6,3.3,z,'steel',[0,0,H]),cyl(.08,.08,.5,x-1.2,3.05,z,'steel')];
+dev({id:'rocket',name:'Liquid Rocket Engine',cat:'aero',diff:5,fid:'simplified',
+intro:'A bipropellant engine burns fuel and oxidiser in a combustion chamber and expands the gases through a bell nozzle.',
+purpose:'Produce thrust for launch and spaceflight.',
+how:'Turbopumps push propellants through feed lines into the injector, which atomises and mixes them. They burn at 3,000+ K and thousands of psi, and the gas accelerates through the throat and nozzle. Fuel cools the chamber wall first (regenerative cooling).',
+specs:[['Propellants','LOX / RP-1 or LOX / LH₂'],['Chamber pressure','70–300 bar'],['Flame temp','~3,500 K'],['Isp (vac)','340–450 s'],['Exit velocity','3,000–4,400 m/s']],
+apps:['Launch vehicles','Spacecraft','Landers','Missiles'],
+make:()=>[
+P('inj','Injector plate',['A perforated plate with hundreds of orifices.','Atomises and mixes propellants.','Jets collide to form fine droplets that vaporise and burn.','Copper alloy, stainless steel.','Receives propellants from the feed lines; seals the chamber.','Poor mixing causes combustion instability.','Injector patterns determine stability.'],
+ [cyl(.85,.85,.3,0,2.7,0,'copper'),sph(.85,0,2.85,0,'copper')],[0,2.0,0]),
+P('chamber','Combustion chamber',['A cylindrical pressure vessel.','Contains the burning propellants.','Regenerative cooling channels carry fuel in the wall.','Copper alloy liner and steel jacket.','Between injector and nozzle.','Burn-through causes catastrophic failure.','Chamber walls see heat flux of tens of MW/m².'],
+ [cyl(.8,.8,1.6,0,1.75,0,'steel'),...[0,1,2,3].map(i=>tor(.82,.04,0,1.2+i*.35,0,'copper',[H,0,0]))],[0,.6,0]),
+P('nozzle','Nozzle bell',['A converging-diverging nozzle.','Converts heat energy into directed velocity.','Gas accelerates to supersonic speed at the throat and expands.','Nickel alloy, copper, carbon-carbon extension.','Attached to the chamber.','Flow separation or damage reduces thrust.','Expansion ratio is matched to altitude.'],
+ [lathe([[.4,.95],[.5,.6],[.7,.2],[.95,-.3],[1.2,-.9],[1.45,-1.7],[1.6,-2.4],[1.58,-2.4],[1.43,-1.7],[1.18,-.9],[.93,-.3],[.68,.2],[.48,.6],[.38,.95]],0,0,0,'copper')],[0,-1.8,0]),
+P('pump','Turbopump',['A high-speed pump driven by a turbine.','Feeds propellants.','A gas-driven turbine spins impellers at 20,000+ RPM.','Inconel, titanium.','Connected to tanks and feed lines.','Pump failure shuts the engine down.','Delivers up to tons of propellant per second.'],
+ [cyl(.4,.4,.9,1.8,1.9,0,'steel'),tor(.45,.12,1.8,1.4,0,'steel',[H,0,0]),cyl(.15,.15,1.2,1.8,1.9,0,'dark')],[2.2,0,0],{pv:[1.8,1.9,0]}),
+P('lines','Feed lines',['Insulated high-pressure pipes.','Carry fuel and oxidiser to the injector.','Flow through bellows and joints.','Stainless steel.','Between pump and injector.','Leaks cause fires.','Cryogenic lines are insulated.'],
+ [...rb(1.5,.3),...rb(1.5,-.3)],[1.6,1.6,0]),
+P('gimbal','Gimbal mount & actuators',['A thrust frame with two actuators.','Steers the engine.','Hydraulic cylinders tilt the engine ±5°.','Steel, titanium.','Connects engine to rocket.','No steering.','Thrust vectoring steers the rocket.'],
+ [tor(.9,.08,0,3.0,0,'dark',[H,0,0]),cyl(.08,.08,1.0,-1.1,3.5,0,'steel'),cyl(.08,.08,1.0,0,3.5,1.1,'steel')],[0,2.6,0])],
+sim:{desc:'Propellant flow: pumps drive fuel and oxidiser to the injector, they burn in the chamber and the exhaust accelerates through the nozzle.',
+steps:['Turbopump pressurises propellants.','Fuel flows around the chamber wall to cool it.','Injector atomises and mixes propellants.','Combustion creates hot gas.','Nozzle accelerates exhaust.'],
+fx:F=>({fuel:F.flow(poly([[1.8,2.3,.3],[1.5,3.2,.3],[.3,3.3,.3],[.3,2.9,.3]]),30,0x35c8ff,.07,.35),lox:F.flow(poly([[1.8,2.3,-.3],[1.5,3.2,-.3],[.3,3.3,-.3],[.3,2.9,-.3]]),30,0x7a8bff,.07,.35),fl:F.flow((u,i)=>{const a=i*2.4,r=(.1+.7*fr(i*.37))*(u<.3?1:Math.max(.12,1.2-u*1.1))*(u>.4?1+u:1);return[cos(a)*r,2.5-u*8,sin(a)*r]},120,0xff9a40,.09,.7)}),
+tick:(s,P,X,F)=>{P.pump.a.rotation.y=s.t*30;F.glow(P.chamber,0xff6a20,.8+.3*sin(s.t*25));return 'Pc 150 bar · T 3,400 K · Isp ≈ 330 s'}}});
+
+/* ---------- 11 TRANSFORMER ---------- */
+dev({id:'transformer',name:'Power Transformer',cat:'elec',diff:3,fid:'simplified',
+intro:'A transformer changes AC voltage using two coils linked by a shared magnetic core.',
+purpose:'Step voltage up for transmission or down for use, with electrical isolation.',
+how:'AC in the primary produces alternating magnetic flux in the core. The flux links the secondary, inducing a voltage proportional to the turns ratio: Vs/Vp = Ns/Np.',
+specs:[['Efficiency','98–99.8%'],['Core','Laminated silicon steel'],['Ratio','Ns/Np = Vs/Vp'],['Frequency','50/60 Hz'],['Cooling','Oil or air']],
+apps:['Grid substations','Power supplies','Isolation','Welding'],
+make:()=>[
+P('core','Laminated core',['A rectangular stack of insulated steel sheets.','Guides magnetic flux between coils.','High permeability channels flux; laminations break up eddy currents.','Grain-oriented silicon steel.','Windings wrap around its limbs.','Saturation or damage causes heating and hum.','Core losses occur even with no load.'],
+ [box(.6,3,.8,-1.2,0,0,'steel'),box(.6,3,.8,1.2,0,0,'steel'),box(3,.6,.8,0,-1.6,0,'steel')],[0,0,0]),
+P('yoke','Top yoke',['The removable upper bar.','Closes the magnetic circuit.','Interleaved joints reduce reluctance.','Silicon steel.','Sits on the limbs.','Gaps increase losses.','Step-lap joints reduce noise.'],
+ [box(3,.6,.8,0,1.6,0,'steel')],[0,2.4,0]),
+P('pri','Primary winding',['Many turns of insulated copper.','Receives input power.','AC current creates alternating magnetic flux.','Copper, paper insulation.','Wound on the left limb.','Open circuit: no flux.','High-voltage windings use more turns.'],
+ [helix(.62,.06,16,2.4,-1.2,0,0,'copper')],[-1.5,4.4,0]),
+P('sec','Secondary winding',['Fewer turns of thicker copper.','Delivers output power.','Changing flux induces voltage in each turn.','Copper.','Wound on the right limb.','No output voltage.','Current ratio is the inverse of the turns ratio.'],
+ [helix(.7,.1,8,2.4,1.2,0,0,'orange')],[1.5,3.4,0]),
+P('term','Terminals',['Insulated bushings.','Connect the windings to external wiring.','Ceramic insulation holds off high voltage.','Porcelain, copper.','Mounted at the top.','Flashover or shorts.','Taller bushings insulate higher voltages.'],
+ [cyl(.15,.15,.6,-1.2,1.95,.5,'white'),cyl(.15,.15,.6,1.2,1.95,.5,'white')],[0,3.6,.8])],
+sim:{desc:'Magnetic flux circulates in the core, alternating direction with the AC cycle and inducing voltage in the secondary.',
+steps:['AC current flows in the primary.','Alternating flux forms in the core.','Flux links the secondary.','Voltage is induced in proportion to turns.'],
+fx:F=>({flux:F.flow(poly([[-1.2,-1.6,0],[1.2,-1.6,0],[1.2,1.6,0],[-1.2,1.6,0]]),50,0x35c8ff,.08,0)}),
+tick:(s,P,X,F)=>{const ph=sin(s.t*2);X.flux.speed=ph*.3;F.glow(P.pri,0x35c8ff,Math.abs(ph)*.5);F.glow(P.sec,0xffb454,Math.abs(ph)*.5);return `Vp ${Math.round(230*ph)} V → Vs ${Math.round(115*ph)} V (2:1)`}}});
+
+/* ---------- 12 BLDC MOTOR ---------- */
+const cap=(id,z)=>P('cap'+id,'End cap '+id,['An aluminium end bell.','Holds bearings and closes the housing.','Presses bearings into precise alignment.','Aluminium.','Bolts to the housing.','Misalignment causes noise.','Also carries Hall sensors.'],[cyl(1.6,1.6,.2,0,0,z,'alu',[H,0,0])],[0,0,z*2.4]);
+const brg=(id,z)=>P('brg'+id,'Bearing '+id,['A sealed ball bearing.','Supports the shaft.','Balls roll between races.','Steel.','Press-fit in the end cap.','Wear causes noise.','Lubricated for life.'],[tor(.28,.07,0,0,z,'steel')],[0,0,z*3.2]);
+dev({id:'bldc',name:'Brushless DC Motor',cat:'elec',diff:3,fid:'simplified',
+intro:'A brushless motor uses a rotating magnetic field from electronically switched coils to spin a permanent-magnet rotor.',
+purpose:'Efficient, controllable rotary motion.',
+how:'A controller energises stator coils in sequence, forming a rotating magnetic field. Rotor magnets follow it; position sensors tell the controller when to switch.',
+specs:[['Efficiency','85–95%'],['Phases','3'],['Poles','8 poles / 12 slots'],['Speed','up to 50,000 RPM'],['Control','Six-step or FOC']],
+apps:['Drones','Electric vehicles','Fans','Robotics'],
+make:()=>[
+P('housing','Housing sleeve',['A cylindrical frame.','Protects and mounts the stator.','Provides a heat path.','Aluminium.','Surrounds the stator.','Overheating.','Fins aid cooling.'],
+ [tube(1.6,1.6,2.2,0,0,0,'shell',[H,0,0])],[0,2.6,0]),
+cap('F',1.2),cap('R',-1.2),
+P('stator','Stator & windings',['A laminated iron ring with 12 teeth and copper coils.','Creates the rotating magnetic field.','Three phases are energised 120° apart.','Silicon steel, copper.','Surrounds the rotor.','Shorted turns cause heating.','Slots are insulated.'],
+ [lathe([[1.1,-.9],[1.5,-.9],[1.5,.9],[1.1,.9]].concat([[1.1,-.9]]),0,0,0,'steel',[H,0,0]),...[...Array(12)].map((_,i)=>{const a=i*TAU/12;return box(.45,.28,1.8,.95*cos(a),.95*sin(a),0,'steel',[0,0,a])}),...[...Array(12)].map((_,i)=>{const a=i*TAU/12;return box(.5,.46,2.05,.95*cos(a),.95*sin(a),0,'copper',[0,0,a])})],[0,0,0]),
+P('rotor','Rotor magnets',['A steel core with 8 permanent magnets.','Produces torque.','Magnets attracted to the rotating field.','Neodymium, steel.','Inside the stator.','Demagnetisation.','Alternating N/S magnets.'],
+ [cyl(.6,.6,1.8,0,0,0,'steel',[H,0,0]),...[...Array(8)].map((_,i)=>{const a=i*TAU/8;return box(.12,.5,1.7,.64*cos(a),.64*sin(a),0,i%2?'blue':'red',[0,0,a])})],[0,0,0]),
+P('shaft','Shaft',['A steel output shaft.','Delivers torque.','Rotates with the rotor.','Steel.','Passes through bearings.','Bending breaks it.','Keyed or splined.'],
+ [cyl(.15,.15,4,0,0,0,'steel',[H,0,0])],[0,0,3.6]),
+brg('F',1.15),brg('R',-1.15)],
+sim:{desc:'Electronic commutation: three coil phases energise in sequence, creating a rotating field that drags the rotor.',
+steps:['Hall sensors report rotor position.','Controller energises the coils.','A rotating field is generated.','Magnets follow the field.','Torque turns the shaft.'],
+fx:F=>({arr:F.arrow(0x35c8ff),ang:{a:0}}),
+tick:(s,P,X,F)=>{const w=2.2;X.ang.a+=w*s.dt;const th=X.ang.a;P.rotor.a.rotation.z=-th+.3;P.shaft.a.rotation.z=-th+.3;X.arr.rotation.z=-th+.0;X.arr.position.set(0,0,1.0);const cl=P.stator.vis.children;for(let k=0;k<12;k++){const ph=sin(-th*4+(k%3)*TAU/3);const m=cl[13+k];if(m)F.glowMesh(m,ph>0?0x35c8ff:0xffb454,Math.abs(ph)*.9)}return `Field ${Math.round(th*57.3%360)}° · ${Math.round(w*60/TAU*4)} RPM`}}});
+
+/* ---------- 13 GEARBOX ---------- */
+const gA=gear(.6,12,.4,-2.4,0,0,'steel'),gB0=PI/36;
+dev({id:'gearbox',name:'Two-Stage Gearbox',cat:'mech',diff:2,fid:'simplified',
+intro:'A gear train trades speed for torque using meshing gears with different tooth counts.',
+purpose:'Match motor speed to load requirements.',
+how:'The input pinion drives a larger gear on the counter shaft; a second pinion on the same shaft drives the output gear. Overall ratio = (N_B/N_A)(N_D/N_C) = 3 × 3 = 9:1. Torque rises 9× (minus losses) while speed drops 9×.',
+specs:[['Ratio','9:1 (3 × 3)'],['Efficiency','~96–98% per mesh pair'],['Gear teeth','12/36 and 14/42'],['Lubricant','Gear oil'],['Layout','Parallel-shaft']],
+apps:['Vehicles','Industrial machines','Wind turbines','Robots'],
+make:()=>[
+P('house','Housing (cut-away)',['A cast case that holds shaft bearings.','Maintains accurate centre distances and holds oil.','Rigid structure keeps gear mesh correct.','Cast iron/aluminium.','Supports bearings.','Misalignment wears gears.','Breathers vent pressure.'],
+ [box(7.8,5,2.4,.2,0,.45,'shell')],[0,0,3.5]),
+P('input','Input shaft & pinion',['A small 12-tooth gear on a shaft.','Receives motor torque.','Drives the 36-tooth gear.','Hardened steel.','Meshes with gear B.','Tooth breakage stops drive.','High speed, low torque.'],
+ [gA,cyl(.15,.15,2.2,-2.4,0,.3,'dark',[H,0,0])],[-2.0,0,0],{pv:[-2.4,0,0]}),
+P('counter','Countershaft (B & C)',['A shaft with two gears.','Provides the intermediate stage.','Gear B receives torque; C passes it to D.','Steel.','Links input and output.','Wear alters ratio.','Gears fixed together.'],
+ [gear(1.8,36,.4,0,0,0,'alu',[0,0,gB0]),gear(.7,14,.4,0,0,.9,'steel',[0,0,gB0]),cyl(.15,.15,2.2,0,0,.4,'dark',[H,0,0])],[0,2.8,0],{pv:[0,0,0]}),
+P('output','Output shaft & gear',['A large 42-tooth gear on the output shaft.','Delivers the final reduced speed.','Rotates slowly with high torque.','Steel.','Meshes with gear C.','Fracture or wear.','Output torque is 9× input.'],
+ [gear(2.1,42,.4,2.8,0,.9,'alu',[0,0,-(14/42)*gB0+PI/42]),cyl(.2,.2,2.4,2.8,0,.55,'dark',[H,0,0])],[2.0,0,0],{pv:[2.8,0,.9]}),
+P('bearings','Bearings',['Ball bearings on each shaft end.','Support shafts and allow rotation.','Balls roll between races.','Steel.','In housing.','Seizure.','Lubricated.'],
+ [tor(.3,.08,-2.4,0,-.7,'steel'),tor(.3,.08,-2.4,0,1.3,'steel'),tor(.3,.08,0,0,-.7,'steel'),tor(.3,.08,0,0,1.3,'steel'),tor(.3,.08,2.8,0,-.3,'steel'),tor(.3,.08,2.8,0,1.4,'steel')],[0,-2.8,0])],
+sim:{desc:'Speed reduction: input at 1800 RPM becomes 600 at the countershaft and 200 at the output, with torque multiplied by 9.',
+steps:['Input pinion rotates fast.','Gear B turns at one third speed.','Gear D turns again at one third speed.','Output torque is nine times higher.'],
+fx:F=>({a:{th:0}}),
+tick:(s,P,X,F)=>{X.a.th+=4*s.dt;const t=X.a.th;P.input.a.rotation.z=t;P.counter.a.rotation.z=-t*12/36;P.output.a.rotation.z=t*12/36*14/42;return 'Input 1800 → Mid 600 → Output 200 RPM · torque ×9'}}});
+
+/* ---------- 14 HYDRAULIC SYSTEM ---------- */
+const pipeA=poly([[-.1,-.15,0],[-.1,1.2,.2],[1.3,1.2,.2],[1.3,.6,.2]]),pipeB=poly([[.1,-.15,0],[.1,1.6,-.2],[4.0,1.6,-.2],[4.0,.6,-.2]]);
+dev({id:'hydraulic',name:'Hydraulic Cylinder Circuit',cat:'mech',diff:2,fid:'simplified',
+intro:'Pressurised oil transmits force through a cylinder, multiplying force according to Pascal\'s law.',
+purpose:'Generate large linear forces with fine control.',
+how:'A pump draws oil from the reservoir and pressurises it. A directional control valve routes oil to one side of the piston while the other side drains back. Force = pressure × piston area.',
+specs:[['Pressure','100–350 bar'],['Force','F = P × A'],['Fluid','Mineral hydraulic oil'],['Efficiency','~85–90%'],['Control','Spool valve']],
+apps:['Excavators','Presses','Aircraft landing gear','Lifts'],
+make:()=>[
+P('tank','Reservoir',['An oil tank.','Stores and cools oil.','Baffles let air and dirt settle.','Steel.','Feeds the pump.','Starvation damages pump.','Filters clean the return oil.'],
+ [box(1.4,1.6,1.4,-3.5,0,0,'shell'),box(1.3,.9,1.3,-3.5,-.3,0,'fluid')],[-1.4,0,0]),
+P('pump','Pump & motor',['A gear pump driven by a motor.','Pressurises the oil.','Rotating gears trap and carry oil to the outlet.','Cast iron.','Connects tank to valve.','No pressure.','Relief valve limits pressure.'],
+ [cyl(.45,.45,1.0,-1.8,-.6,0,'steel',[0,0,H]),cyl(.35,.35,.8,-2.3,-.6,0,'blue',[0,0,H])],[0,-1.6,0],{pv:[-1.8,-.6,0]}),
+P('valve','Directional valve',['A spool in a block.','Routes oil to either cylinder port.','Spool shift opens passages.','Steel.','Connected by lines.','Stuck spool stops motion.','Solenoid operated.'],
+ [box(1.0,.9,.8,-.3,-.6,0,'dark'),cyl(.15,.15,1.4,-.3,-.6,0,'steel',[0,0,H])],[0,-.8,1.2]),
+P('hoses','Hoses & pipes',['Reinforced hoses.','Carry fluid.','Steel braid resists pressure.','Rubber/steel.','Connect components.','Burst causes leaks.','Rated to 4× working pressure.'],
+ [cyl(.1,.1,.5,-2.6,-.6,0,'rubber',[0,0,H]),cyl(.1,.1,.5,-1.0,-.6,0,'rubber',[0,0,H]),cyl(.08,.08,1.35,-.1,.55,.1,'rubber'),cyl(.08,.08,1.4,.7,1.2,.2,'rubber',[0,0,H]),cyl(.08,.08,.6,1.3,.9,.2,'rubber'),cyl(.08,.08,1.75,.1,.8,-.1,'rubber'),cyl(.08,.08,3.9,2.05,1.6,-.2,'rubber',[0,0,H]),cyl(.08,.08,1.0,4.0,1.1,-.2,'rubber')],[0,2.0,0]),
+P('barrel','Cylinder barrel',['A honed tube.','Contains pressurised oil.','Seals on piston.','Steel.','Ports at ends.','Scoring leaks.','Honed to micron finish.'],
+ [tube(.6,.6,3.2,2.6,0,0,'shell',[0,0,H]),cyl(.62,.62,.2,1.0,0,0,'steel',[0,0,H]),cyl(.62,.62,.2,4.2,0,0,'steel',[0,0,H])],[0,1.4,0]),
+P('piston','Piston & rod',['A piston and rod.','Transmits force.','Pressure on one side pushes the piston.','Chrome steel.','Seals against barrel.','Rod bends.','Rod is chrome-plated.'],
+ [cyl(.57,.57,.3,2.6,0,0,'alu',[0,0,H]),cyl(.15,.15,3.4,4.0,0,0,'steel',[0,0,H])],[1.6,-1.2,0],{pv:[2.6,0,0]})],
+sim:{desc:'Pump pressurises oil; oil flows through the valve and pushes the piston back and forth as the valve shifts.',
+steps:['Pump pressurises oil.','Valve routes oil to the cap end.','Piston extends.','Valve shifts; piston retracts.'],
+fx:F=>({pump:F.flow(poly([[-2.8,-.6,0],[-1.8,-.6,0],[-.8,-.6,0],[-.3,-.6,0]]),24,0x35c8ff,.07,.3),a:F.flow(pipeA,24,0xff8a40,.07,.3),b:F.flow(pipeB,40,0x35c8ff,.07,.3)}),
+tick:(s,P,X,F)=>{const c=(s.t*.35)%2,ext=c<1;const k=ext?sm(c):1-sm(c-1);P.piston.a.position.x=k*1.2-.6;P.pump.a.rotation.x=s.t*8;X.a.speed=ext?.3:-.3;X.b.speed=ext?-.3:.3;const p=Math.round(80+60*sin(s.t*2)**2);return `${ext?'Extending':'Retracting'} · ${p} bar · F ≈ ${Math.round(p*1e5*PI*.05**2/1000)} kN`}}});
+
+/* ---------- 15 KEYBOARD SWITCH ---------- */
+dev({id:'keyswitch',name:'Mechanical Keyboard Switch',cat:'gadget',diff:1,fid:'proportioned',
+intro:'A single mechanical key switch: a spring-loaded stem that closes a pair of metal contacts when pressed. Shown at ~8× scale.',
+purpose:'Register a deliberate keystroke with tactile feedback.',
+how:'Pressing the keycap pushes the stem down against a spring. At the actuation point (~2 mm) the stem moves a leaf contact so it touches a fixed one, closing the circuit on the keyboard PCB. Releasing lets the spring return the stem.',
+specs:[['Actuation force','45–60 gf'],['Actuation point','~2.0 mm'],['Total travel','4.0 mm'],['Life','50–100 million presses'],['Contacts','Gold-plated leaf']],
+apps:['Computer keyboards','Gaming','Industrial control panels','Typing tools'],
+make:()=>[
+P('cap','Keycap',['A shaped plastic cap.','Provides the finger surface.','Sits on the stem cross.','ABS or PBT.','Press-fit on the stem.','Loose or missing key.','Legends are dye-sublimated.'],
+ [box(1.5,.7,1.5,0,2.9,0,'white'),box(1.3,.12,1.3,0,3.3,0,'white')],[0,3.6,0],{pv:[0,2.6,0]}),
+P('stem','Stem',['A cross-shaped slider.','Transmits motion and moves the contact.','Slides in the housing; tracks spring force and tactile bump.','POM plastic.','Pressed by the keycap; pushes the leaf.','Sticking key.','Colour indicates switch type.'],
+ [box(.7,1.6,.7,0,.9,0,'red'),box(.25,.35,.9,0,1.9,0,'red'),box(.9,.35,.25,0,1.9,0,'red')],[0,2.2,0],{pv:[0,1.2,0]}),
+P('spring','Return spring',['A coil spring.','Returns the stem and sets force.','Compresses linearly (Hooke).','Steel.','Sits under the stem.','Mushy or stuck key.','Spring weight sets feel.'],
+ [helix(.3,.05,8,1.2,0,.6,0,'steel')],[0,1.3,0],{pv:[0,0,0]}),
+P('top','Top housing',['A transparent shell.','Guides the stem.','Holds the stem aligned.','Polycarbonate.','Snaps to bottom housing.','Wobble.','Transparent for LEDs.'],
+ [box(1.6,.14,1.6,0,1.55,0,'shell'),box(.14,.9,1.6,.8,1.1,0,'shell'),box(.14,.9,1.6,-.8,1.1,0,'shell')],[0,4.6,0]),
+P('bottom','Bottom housing & contacts',['The base housing and two metal leaves.','Forms the electrical switch.','Leaves touch when the stem presses one.','Nylon, gold-plated copper alloy.','Mounted on the PCB.','No actuation.','Contacts are gold to prevent oxidation.'],
+ [box(1.6,.6,1.6,0,-.1,0,'dark'),box(.05,.9,.25,-.3,.45,.0,'gold'),box(.05,.9,.25,.3,.45,0,'gold')],[0,-1.2,0]),
+P('pcb','PCB',['A printed circuit board.','Connects the contacts to the controller.','Traces form the key matrix.','FR-4.','Switch pins solder into it.','Dead key.','Matrix scanning detects thousands of keys.'],
+ [box(2.5,.12,2.5,0,-.85,0,'pcb'),cyl(.06,.06,.4,-.3,-.6,0,'gold'),cyl(.06,.06,.4,.3,-.6,0,'gold')],[0,-2.4,0])],
+sim:{desc:'Keypress cycle: keycap and stem descend, the spring compresses and the contacts close at the actuation point.',
+steps:['Finger presses the keycap.','Stem compresses the spring.','Contacts close at ~2 mm.','Controller registers the key.','Spring returns the key.'],
+fx:F=>({}),
+tick:(s,P,X,F)=>{const c=(s.t*.7)%2;const p=c<1?sm(c):1-sm(c-1);P.cap.a.position.y=-.9*p;P.stem.a.position.y=-.9*p;P.spring.a.scale.y=1-.5*p;const cl=p>.5;F.glow(P.bottom,0x5be39a,cl?.9:0);return `Travel ${(p*4).toFixed(1)} mm · ${cl?'CLOSED — key registered':'open'}`}}});
+
+/* ---------- 16 SPEAKER DRIVER ---------- */
+dev({id:'speaker',name:'Loudspeaker Driver',cat:'gadget',diff:2,fid:'simplified',
+intro:'A dynamic driver converts audio-frequency current into cone motion, creating sound waves.',
+purpose:'Reproduce sound from an electrical signal.',
+how:'Current through the voice coil, sitting in a strong magnetic gap, produces a force (F = BIL). The coil moves the cone back and forth at the signal frequency, pushing air to make pressure waves.',
+specs:[['Cone travel','±1–10 mm'],['Magnet','Ferrite or neodymium'],['Impedance','4–8 Ω'],['Frequency','40 Hz–5 kHz (woofer)'],['Efficiency','0.5–2%']],
+apps:['Hi-fi','Phones','Cars','PA systems'],
+make:()=>[
+P('magnet','Magnet assembly',['A ring magnet with steel plates.','Creates a strong radial magnetic gap.','Flux is concentrated through pole piece and top plate.','Ferrite, neodymium, steel.','Voice coil sits in its gap.','Weak magnet lowers sensitivity.','Gap flux ~1 T.'],
+ [cyl(1.1,1.1,.5,0,0,-.7,'dark',[H,0,0]),cyl(.4,.4,.9,0,0,-.5,'steel',[H,0,0]),cyl(1.2,1.2,.1,0,0,-.35,'steel',[H,0,0])],[0,0,-2.2]),
+P('basket','Basket (frame)',['A stamped or cast frame.','Supports all parts.','Holds the surround and spider.','Steel or aluminium.','Bolts to the magnet.','Distorted frame rubs the coil.','Open spokes allow airflow.'],
+ [tor(2.1,.1,0,0,.4,'dark'),...[...Array(6)].map((_,i)=>{const a=i*TAU/6;return box(1.5,.1,.1,1.4*cos(a),1.4*sin(a),0,'dark',[0,0,a])})],[0,0,-1.0]),
+P('cone','Cone & dust cap',['A light stiff diaphragm with a flexible surround.','Moves air to produce sound.','Piston-like motion creates pressure waves.','Paper, polypropylene, Kevlar, rubber.','Voice coil is glued to its neck.','Tears cause rattles.','Stiffness and low mass trade off.'],
+ [lathe([[.38,0],[.9,.25],[1.5,.55],[1.9,.75],[1.88,.78],[1.48,.58],[.88,.28],[.36,.03]],0,0,0,'white',[H,0,0]),tor(1.95,.1,0,0,.75,'rubber'),sph(.4,0,0,.05,'dark')],[0,0,2.2]),
+P('coil','Voice coil',['A coil wound on a former.','Converts current to force.','The Lorentz force moves it axially.','Copper or aluminium wire, Kapton former.','Glued to the cone; sits in the magnet gap.','Burned coil stops sound.','Handles tens of watts.'],
+ [helix(.38,.04,10,.7,0,0,-.1,'copper',[H,0,0])],[0,0,.9]),
+P('spider','Spider',['A corrugated fabric disc.','Centres the coil.','Provides restoring force.','Cotton or Nomex.','Between basket and coil.','Rubbing coil.','Shapes compliance.'],
+ [tube(.8,.8,.05,0,0,-.2,'orange',[H,0,0]),tor(.5,.03,0,0,-.2,'orange'),tor(.7,.03,0,0,-.2,'orange')],[0,0,-.1])],
+sim:{desc:'Cone motion at an exaggerated slow rate; sound waves radiate forward.',
+steps:['Amplifier sends AC current to the coil.','Magnetic force moves the coil.','Cone pushes air.','Pressure waves radiate.'],
+fx:F=>({w:[0,1,2,3,4].map(i=>F.ring(0x35c8ff))}),
+tick:(s,P,X,F)=>{const z=sin(s.t*7)*.2;P.cone.a.position.z=z;P.coil.a.position.z=z;X.w.forEach((m,i)=>{const k=fr(s.t*.5+i/5);m.position.z=1.2+k*4;m.scale.setScalar(1+k*2.5);m.material.opacity=(1-k)*.6});return `Cone excursion ${(z*10).toFixed(1)} mm · 440 Hz (slowed)`}}});
+
+/* ---------- 17 PACEMAKER ---------- */
+dev({id:'pacemaker',name:'Cardiac Pacemaker',cat:'medical',diff:3,fid:'conceptual',
+intro:'An implanted pulse generator monitors the heart\'s electrical activity and delivers pacing pulses when beats are missed.',
+purpose:'Maintain a safe heart rate in bradycardia or conduction block.',
+how:'A sensing amplifier watches the intracardiac electrogram through the lead. If no natural beat arrives within the programmed interval, a pulse generator discharges a ~2.5 V, 0.4 ms pulse through the lead tip electrode to depolarise the heart muscle.',
+specs:[['Battery','Lithium-iodine or Li-CFx, 5–15 y'],['Pulse','~0.5–5 V, 0.4 ms'],['Mass','20–30 g'],['Case','Hermetic titanium'],['Telemetry','Inductive / BLE']],
+apps:['Bradycardia','Heart block','Heart failure (CRT)','Arrhythmia monitoring'],
+make:()=>[
+P('can','Titanium can (cut-away)',['A hermetically welded titanium shell.','Protects electronics and is biocompatible.','Laser-welded seams keep fluids out.','Titanium.','Houses battery and circuit.','Fluid ingress is fatal.','Titanium integrates with tissue.'],
+ [cyl(1.5,1.5,.6,0,0,0,'shell',[H,0,0])],[0,0,2.2]),
+P('batt','Battery',['A sealed lithium cell.','Powers the device for years.','Chemical energy becomes current.','Lithium, iodine, stainless steel.','Feeds the circuit.','Depletion ends function.','Designed for years of reliable power.'],
+ [box(1.0,2.2,.28,-.6,0,0,'batt')],[-1.8,0,0]),
+P('circuit','Hybrid circuit',['A ceramic hybrid circuit with an IC.','Senses and paces.','Amplifiers detect heartbeats; logic decides timing.','Ceramic, silicon, gold.','Connected to battery and header.','Failure causes loss of pacing.','Uses microamps.'],
+ [box(.9,2.0,.12,.5,0,0,'pcb'),box(.3,.3,.06,.5,.4,.08,'black'),cyl(.15,.15,.3,.5,-.5,.1,'steel',[H,0,0])],[1.8,0,0]),
+P('header','Connector header',['An epoxy block with ports.','Connects leads.','Set screws secure the lead pin.','Epoxy, titanium.','Mounted on the can.','Loose lead.','Standardised connector.'],
+ [box(1.4,.9,.6,0,1.9,0,'orange')],[0,1.8,0]),
+P('lead','Pacing lead',['An insulated flexible wire.','Carries pulses to the heart.','Coiled conductor survives millions of beats.','MP35N alloy, silicone.','Runs through a vein.','Lead fracture is a main failure.','Tip may screw into tissue.'],
+ [path([[0,2.3,0],[0,3.2,0],[1,4,0],[2.2,4.3,0],[3.3,3.9,0]],.07,'blue'),sph(.14,3.3,3.9,0,'gold'),helix(.1,.025,4,.4,3.3,3.9,0,'gold',[0,0,H])],[1.6,1.6,0])],
+sim:{desc:'Sense-and-pace loop: if no natural beat is detected, a pulse travels down the lead to the tip.',
+steps:['Lead senses heart signals.','Circuit waits for a natural beat.','No beat → pulse is released.','Pulse travels along the lead.','Heart muscle depolarises.'],
+fx:F=>({p:F.flow(poly([[0,2.3,0],[0,3.2,0],[1,4,0],[2.2,4.3,0],[3.3,3.9,0]]),20,0xffe066,.1,0)}),
+tick:(s,P,X,F)=>{const c=s.t%1.2,fire=c<.7;X.p.obj.visible=fire;X.p.phase=c*1.4;F.glow(P.lead,0xffe066,fire?.8:0);F.glow(P.circuit,0x35c8ff,.4+.4*sin(s.t*6));return fire?'PACING pulse 2.5 V · 0.4 ms':'Sensing…'}}});
+
+/* ---------- 18 MRI ---------- */
+dev({id:'mri',name:'MRI Scanner',cat:'medical',diff:5,fid:'conceptual',
+intro:'A superconducting magnet aligns hydrogen nuclei; radio-frequency pulses and gradient fields encode where signals come from to build images.',
+purpose:'Image soft tissue without ionising radiation.',
+how:'The main magnet (1.5–3 T) polarises protons. RF pulses tip their magnetisation; as they relax they emit signals detected by the coils. Gradient coils vary the field linearly so frequency and phase encode position.',
+specs:[['Field strength','1.5 T or 3 T'],['Magnet','NbTi at 4 K'],['Gradient','up to 80 mT/m'],['RF','63.9 MHz (1.5 T) / 127.7 MHz (3 T)'],['Bore','60–70 cm']],
+apps:['Neurology','Orthopaedics','Oncology','Cardiology'],
+make:()=>[
+P('housing','Outer housing',['A cover with a central bore.','Encloses the magnet and shields noise.','Cryostat and RF shield.','Steel, fibreglass.','Surrounds magnet.','No effect on imaging but hides parts.','Bore designed for comfort.'],
+ [lathe([[1.0,-1.8],[1.0,-1.6],[2.8,-1.6],[2.8,1.6],[1.0,1.6],[1.0,1.8]],0,0,0,'shell',[H,0,0])],[0,0,0]),
+P('magnet','Superconducting magnet',['Large coils of niobium-titanium wire cooled by liquid helium.','Produces a strong, uniform static field.','At 4 K the wire has zero resistance; current persists.','NbTi in copper, liquid helium.','Surrounds bore.','Quench vents helium.','Field strength is 50,000× Earth\'s.'],
+ [...[-1.3,-.78,-.26,.26,.78,1.3].map(z=>tor(2.1,.17,0,0,z,'copper'))],[0,2.4,0]),
+P('grad','Gradient coils',['Three sets of coils.','Encode spatial position.','Switched currents create linear field gradients.','Copper.','Inside the magnet.','Distorted images.','Switching causes loud knocking.'],
+ [tube(1.4,1.4,3,0,0,0,'dark',[H,0,0]),tor(1.4,.05,0,0,1.3,'cyan'),tor(1.4,.05,0,0,-1.3,'cyan')],[0,1.2,0]),
+P('rf','RF body coil',['A birdcage coil.','Transmits and receives RF.','Rungs resonate at the Larmor frequency.','Copper.','Inside the gradient coils.','Poor image quality.','Resonates at 128 MHz.'],
+ [...[...Array(16)].map((_,i)=>{const a=i*TAU/16;return cyl(.04,.04,2.4,1.15*cos(a),1.15*sin(a),0,'copper',[H,0,0],8)}),tor(1.15,.04,0,0,1.2,'copper'),tor(1.15,.04,0,0,-1.2,'copper')],[0,0,0]),
+P('table','Patient table',['A motorised table.','Positions the patient.','Slides into the bore.','Non-magnetic composites.','Dock with bed.','Wrong positioning.','No metal allowed.'],
+ [box(1.3,.15,5.5,0,-.85,.8,'white'),cyl(.35,.35,1.9,0,-.4,.8,'orange',[H,0,0]),sph(.35,0,-.4,2.0,'orange'),box(1.0,1.8,1.0,0,-1.9,2.4,'steel')],[0,-2.0,2.4])],
+sim:{desc:'Patient table slides into the bore; the main magnetic field points along the bore and RF pulses excite protons.',
+steps:['Static field polarises protons.','RF pulse tips magnetisation.','Gradient coils encode position.','Protons relax and emit signal.','Computer reconstructs the image.'],
+fx:F=>({f:F.flow((u,i)=>{const a=i*2.4,r=.5*fr(i*.37)+.1;return[cos(a)*r,sin(a)*r-.2,-2.2+u*4.4]},40,0x35c8ff,.06,.3),r:F.ring(0xffb454)}),
+tick:(s,P,X,F)=>{const k=.5-.5*cos(s.t*.5);P.table.a.position.z=-1.6*k;const c=fr(s.t*.4);X.r.position.z=0;X.r.scale.setScalar(.3+c*.5);X.r.material.opacity=(1-c)*.6;F.glow(P.grad,0x35c8ff,.4+.4*sin(s.t*8));return `B0 3.0 T · Larmor 127.7 MHz · table ${(k*100|0)}%`}}});
+
+/* ---------- 19 LIDAR ---------- */
+dev({id:'lidar',name:'Spinning LiDAR',cat:'adv',diff:4,fid:'simplified',
+intro:'A rotating laser rangefinder builds a 3D point cloud by measuring the time of flight of laser pulses.',
+purpose:'Measure distances in all directions for mapping and autonomy.',
+how:'A pulsed infrared laser fires; a lens collects the reflected light on an avalanche photodiode. Distance = c·Δt/2. The head spins to cover 360°, building the point cloud.',
+specs:[['Wavelength','905 / 1550 nm'],['Range','100–250 m'],['Rotation','10–20 Hz'],['Channels','16–128'],['Accuracy','±2 cm']],
+apps:['Autonomous vehicles','Robotics','Surveying','Mapping'],
+make:()=>[
+P('base','Base & motor',['A housing with a motor and slip ring.','Spins the optical head.','A brushless motor turns the rotor; a slip ring carries power and data.','Aluminium, steel.','Supports the rotor.','No rotation, no scan.','Encoders track angle.'],
+ [cyl(1.6,1.8,.8,0,0,0,'dark'),cyl(.9,.9,.5,0,.65,0,'steel'),tor(1.0,.05,0,.9,0,'cyan',[H,0,0])],[0,0,0]),
+P('window','Optical window',['A transparent cover.','Protects optics.','Passes infrared.','Polycarbonate.','Surrounds the rotor.','Dirt degrades range.','Heated windows prevent fog.'],
+ [tube(1.7,1.7,2.6,0,2.2,0,'shell')],[0,3.0,0]),
+P('cap','Top cap',['A cover.','Seals the unit.','Provides ventilation.','Aluminium.','Closes window.','Dust ingress.','Often includes a heat sink.'],
+ [cyl(1.7,1.7,.2,0,3.6,0,'dark')],[0,5.0,0]),
+P('rotor','Rotating drum',['A spinning optical head.','Carries emitters and receivers.','Rotates at ~10 Hz.','Aluminium.','Holds emitter and receiver.','Vibration.','Balanced precisely.'],
+ [cyl(1.2,1.2,2.2,0,1.9,0,'steel')],[0,1.2,0],{pv:[0,.9,0]}),
+P('emit','Laser emitter',['A stack of laser diodes.','Emits infrared pulses.','Short nanosecond pulses are fired.','GaAs diodes.','Fires through lens.','No pulses.','Eye-safe power limits.'],
+ [box(.6,1.0,.4,0,2.3,1.1,'pcb'),cyl(.25,.25,.2,0,2.6,1.4,'glass',[H,0,0])],[0,0,1.4],{par:'rotor',pv:[0,2.3,1.1]}),
+P('recv','Receiver & APD',['A receiving lens with a photodetector array.','Detects reflections.','Lens focuses light on avalanche photodiodes.','Glass, silicon.','Time-to-digital converter.','No echoes.','Timing resolution ~ps.'],
+ [cyl(.6,.6,.25,0,1.4,1.3,'glass',[H,0,0]),box(.6,.6,.1,0,1.4,.8,'pcb')],[0,0,1.4],{par:'rotor',pv:[0,1.4,1.0]})],
+sim:{desc:'The head spins and fires pulses; reflected points light up in the surrounding point cloud.',
+steps:['Laser fires a pulse.','Light reflects from an object.','The receiver detects it.','Time gives distance.','Head rotation builds a 360° scan.'],
+fx:F=>{const N=480,pos=new Float32Array(N*3),ang=[];for(let i=0;i<N;i++){const row=i%4,ph=(i/4|0)/(N/4)*TAU;let d=5.5;if(ph>.6&&ph<1.1)d=3.2;if(ph>3.8&&ph<4.3)d=3.8;pos[i*3]=sin(ph)*d;pos[i*3+1]=.7+row*.7;pos[i*3+2]=cos(ph)*d;ang.push(ph)}return{cloud:F.points(pos,ang,0x35c8ff),beam:F.line(),a:{th:0}}},
+tick:(s,P,X,F)=>{X.a.th+=3.2*s.dt;const th=X.a.th;P.rotor.a.rotation.y=th;X.cloud.light(th);X.beam.set([[0,2.4,0],[sin(th)*5.5,2.4,cos(th)*5.5]]);return `Scan ${(th*57.3%360|0)}° · 10 Hz · echo 33 ns ≈ 5 m`}}});
+
+/* ---------- 20 SATELLITE ---------- */
+const solar=(id,sx)=>P('sol'+id,'Solar array '+id,['A panel of photovoltaic cells.','Generates electricity.','Photons free electrons in the cells.','Gallium-arsenide cells, composite honeycomb.','Feeds the power system.','Power shortage.','Efficiency 28–32%.'],[cyl(.06,.06,1.2,sx*1.6,0,0,'steel',[0,0,H]),box(3.0,.05,2.0,sx*3.4,0,0,'#1b3a7a'),...[...Array(5)].map((_,i)=>box(.03,.06,2.0,sx*(2.1+i*.6),0,0,'silver'))],[sx*2.6,0,0],{pv:[sx*1.1,0,0]});
+dev({id:'satellite',name:'Communications Satellite',cat:'adv',diff:4,fid:'conceptual',
+intro:'A satellite bus carries a payload, solar power, attitude control and a high-gain antenna.',
+purpose:'Relay data across the globe from orbit.',
+how:'Solar arrays charge batteries; reaction wheels point the spacecraft; the dish transmits signals to ground. Thrusters adjust the orbit.',
+specs:[['Orbit','GEO 35,786 km'],['Power','1–20 kW'],['Life','15 years'],['Pointing','±0.05°'],['Bands','Ku/Ka']],
+apps:['Broadcast TV','Broadband','Navigation','Earth observation'],
+make:()=>[
+P('bus','Bus structure (cut-away)',['The main body.','Carries equipment.','Honeycomb panels.','Aluminium, MLI.','Mounts everything.','Structural failure.','Gold foil insulation.'],
+ [box(2,2,2.6,0,0,0,'shell'),box(2.02,2.02,2.62,0,0,0,'#d9b25a')],[0,0,0]),
+solar('L',-1),solar('R',1),
+P('dish','Dish antenna',['A parabolic reflector.','Concentrates signals.','Focuses radio waves.','Carbon-fibre composite.','Fed by horn.','Loss of link.','Gain 40 dBi.'],
+ [lathe([[0,0],[.4,.05],[.8,.2],[1.2,.45],[1.22,.46],[.82,.21],[.4,.06],[0,.01]],0,1.8,.2,'white',[H,0,0]),cyl(.06,.06,1.0,0,1.8,.7,'dark',[H,0,0]),cyl(.08,.2,.3,0,1.8,1.2,'gold',[H,0,0])],[0,1.5,1.6],{pv:[0,1.8,.2]}),
+P('wheels','Reaction wheels',['Three spinning discs.','Control attitude.','Spinning a wheel rotates the satellite oppositely.','Steel.','Inside the bus.','Loss of pointing.','Momentum conservation.'],
+ [cyl(.5,.5,.12,0,0,0,'steel',[H,0,0]),cyl(.5,.5,.12,0,0,0,'dark',[0,0,H]),cyl(.5,.5,.12,0,0,0,'steel')],[0,.2,0]),
+P('avi','Avionics & battery',['Computers and battery.','Run the satellite.','Process commands.','Silicon, Li-ion.','Wired to all units.','Satellite death.','Radiation-hardened.'],
+ [box(1.2,.3,1.4,0,-.5,0,'pcb'),box(.9,.3,.9,0,.4,-.5,'blue')],[0,-1.8,0]),
+P('thr','Thruster',['A small chemical or electric thruster.','Adjusts the orbit.','Expels propellant.','Titanium.','On the aft face.','No station keeping.','Hall thrusters have Isp 1,500 s+.'],
+ [cyl(.35,.12,.6,0,0,-1.6,'steel',[-H,0,0])],[0,0,-2.0])],
+sim:{desc:'Attitude control: reaction wheels spin, the bus slowly rotates opposite, panels track the Sun and the dish tracks Earth.',
+steps:['Sun sensors measure sun angle.','Panels rotate to face the Sun.','Wheels accelerate to turn the satellite.','The dish stays pointed at Earth.'],
+fx:F=>({}),
+tick:(s,P,X,F)=>{P.solL.a.rotation.x=s.t*.5;P.solR.a.rotation.x=s.t*.5;const w=P.wheels.vis.children;w.forEach((m,i)=>m.rotation.y=s.t*(8+i*2));s.root.rotation.y=sin(s.t*.3)*.3;P.dish.a.rotation.y=-sin(s.t*.3)*.3;return 'Wheel 4,200 RPM · pointing error 0.02°'}}});
+
+/* ---------- 21 QUANTUM COMPUTER ---------- */
+const plate=(id,nm,temp,y,r,note)=>P('pl'+id,nm+' ('+temp+')',['A cold-stage plate at '+temp+'.','Provides a thermal anchor at '+temp+'.',note,'Gold-plated oxygen-free copper.','Linked by thin rods and cabling to adjacent plates.','Temperature drift ruins qubit coherence.','Each stage is colder than the last.'],[cyl(r,r,.12,0,y,0,'gold'),...[0,1,2,3,4,5].map(i=>cyl(.05,.05,1.1,.9*cos(i*TAU/6),y-.6,.9*sin(i*TAU/6),'steel',[0,0,0],8))],[0,-(5-y)*.0+ (y-2)*.35,0]);
+dev({id:'quantum',name:'Superconducting Quantum Computer',cat:'adv',diff:5,feat:1,fid:'conceptual',
+intro:'A dilution-refrigerator "chandelier" cools superconducting qubits to ~10 millikelvin so quantum states can survive.',
+purpose:'Run quantum algorithms using superposition and entanglement.',
+how:'Microwave pulses sent down coax lines rotate each qubit\'s state on the Bloch sphere; interactions create entanglement. Readout resonators reveal the qubit state with amplifiers.',
+specs:[['Temperature','~10 mK'],['Qubit type','Transmon (Al/AlOx/Al)'],['Gate time','20–100 ns'],['Coherence','50–300 µs'],['Pulse freq.','4–8 GHz']],
+apps:['Chemistry simulation','Optimisation research','Cryptography research','Quantum ML'],
+make:()=>[
+P('can','Vacuum can',['A vacuum shell.','Insulates the cold stages.','Vacuum prevents conduction and convection.','Stainless steel.','Surrounds plates.','Leak ruins cooling.','Pressure ~1e-6 mbar.'],
+ [tube(2.7,2.7,7.4,0,1.5,0,'shell')],[0,-3.0,0]),
+plate('0','Top flange','300 K',5,2.5,'Seals the vacuum and supports the stages. Wiring enters here.'),
+plate('1','50 K stage','50 K',3.8,2.2,'Cooled by a pulse-tube cryocooler; intercepts heat from cables.'),
+plate('2','4 K stage','4 K',2.6,1.9,'Second pulse-tube stage; hosts HEMT amplifiers.'),
+plate('3','Still','0.8 K',1.4,1.6,'Dilution unit still, where ³He evaporates preferentially.'),
+plate('4','Mixing chamber','10 mK',.2,1.3,'Dilution of ³He into ⁴He absorbs heat to reach millikelvin temperatures.'),
+P('cable','Coax lines & attenuators',['Gold-plated coax with attenuators.','Carry control and readout signals.','Attenuators remove thermal noise at each stage.','Copper, NbTi, gold.','Run through every plate.','Noise decoheres qubits.','Hundreds of lines per system.'],
+ [...[...Array(8)].map((_,i)=>cyl(.04,.04,5.6,.35*cos(i*TAU/8),2.4,.35*sin(i*TAU/8),'gold',[0,0,0],8)),...[4,2.9,1.7,.5].map(y=>cyl(.2,.2,.3,.5,y,0,'black'))],[1.2,0,0]),
+P('qpu','Quantum chip package',['A sapphire/silicon chip with Josephson-junction qubits.','Holds the qubits.','Resonators and junctions form anharmonic oscillators.','Aluminium, silicon, niobium.','Cooled by the mixing chamber.','Decoherence.','Transmon qubits are a few hundred µm.'],
+ [box(.7,.08,.7,0,-.5,0,'silicon'),cyl(.5,.5,.5,0,-.7,0,'shell')],[0,-2.2,0])],
+sim:{desc:'Microwave pulses rotate a qubit state (shown on a Bloch sphere); the chip glows as it is driven.',
+steps:['Pulses travel down coax lines.','Attenuators remove noise.','Pulses rotate qubits on the Bloch sphere.','Readout resonators reveal the state.'],
+fx:F=>({p:F.flow(poly([[.5,5,0],[.5,.2,0],[0,-.5,0]]),30,0xffd27a,.08,.35),b:F.bloch(4.2,2)}),
+tick:(s,P,X,F)=>{const a=s.t*1.5;X.b.setState(a,.6);F.glow(P.qpu,0x35c8ff,.5+.5*sin(a));return `Rabi rotation ${(a*57.3%360|0)}° · P(|1⟩)=${(sin(a/2)**2).toFixed(2)}`}}});
+
+</script>
+<script type="module">
+/* ===== ENGINEERING MUSEUM · engine + UI (ES module) ===== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1700)};
+const showErr=m=>{$('#load').classList.add('off');$('#errTx').textContent=m;$('#err').classList.remove('off')};
+const setLoad=(m,on=true)=>{if(m)$('#loadTx').textContent=m;$('#load').classList.toggle('off',!on)};
+
+let THREE,OrbitControls,RoomEnvironment;
+try{
+ setLoad('Opening the gallery…');
+ THREE=await import('three');
+ ({OrbitControls}=await import('three/addons/controls/OrbitControls.js'));
+ ({RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js'));
+}catch(e){console.error(e);showErr('The 3D library (Three.js) could not be loaded from its CDN. Check your internet connection, then try again.');$('#errBtn').onclick=()=>location.reload();throw e}
+
+/* ---------- exhibit copy ---------- */
+const TAG={smartphone:['Lift the lid on how it works','What happens when you tap?'],dslr:['A mirror that moves in two milliseconds','What happens when you press the shutter?'],
+cpu:['Where computation turns into heat','Where does the heat go?'],gpu:['Thousands of cores, one cooler','How does it stay cool under load?'],
+robotarm:['Six joints, one precise hand','How does the arm move?'],drone:['Balanced on four columns of air','How does it stay level?'],
+engine:['Four strokes, two revolutions','What happens in one cycle?'],brake:['Turning speed into heat','What happens when you brake?'],
+turbofan:['Suck, squeeze, bang, blow','How does it make thrust?'],rocket:['A controlled fire, pointed one way','Where do the propellants go?'],
+transformer:['Voltage, changed by magnetism','How does the voltage change?'],bldc:['A field that chases its magnets','What makes the rotor turn?'],
+gearbox:['Trading speed for torque','How do the gears share the work?'],hydraulic:['Pascal’s law, put to work','How does pressure become force?'],
+keyswitch:['Four millimetres of travel','What happens when you press a key?'],speaker:['Electricity, made audible','How does current become sound?'],
+pacemaker:['A metronome for the heart','When does it fire a pulse?'],mri:['Imaging with magnets and radio','How does it see inside the body?'],
+lidar:['Seeing with timed light','How does it build a 3D map?'],satellite:['A switchboard in orbit','How does it keep pointing?'],quantum:['Colder than deep space','How is a qubit controlled?']};
+const FID={simplified:'Simplified model',proportioned:'Proportion-faithful model',conceptual:'Conceptual model'};
+const FIDL={simplified:'Generated in code from primitives, with a mechanically meaningful layout and assembly order. It is not manufacturer CAD.',
+ proportioned:'Generated in code; sizes follow typical real-world ratios (scaled up). Fine detail is simplified.',
+ conceptual:'Generated in code to illustrate the operating principle; proportions and some internals are illustrative.'};
+const DIFF=['','Introductory','Basic','Intermediate','Advanced','Expert'];
+const ROOMS=Object.keys(CATS);
+const sub=p=>(p.t[3]||'').split(/[,;.]/)[0].trim();
+
+/* ---------- materials & geometry ---------- */
+const MT={steel:{c:'#aab4c0',m:.9,r:.32},alu:{c:'#c9d1da',m:.85,r:.35},dark:{c:'#2a313b',m:.6,r:.5},black:{c:'#14171c',m:.3,r:.6},
+glass:{c:'#bfe3f0',m:0,r:.05,o:.35},screen:{c:'#16234a',e:'#3a63c8',ei:.5,m:.1,r:.3},pcb:{c:'#2f8a5f',m:.25,r:.55},copper:{c:'#c9783c',m:1,r:.3},gold:{c:'#d9b25a',m:1,r:.25},
+white:{c:'#ece6d8',m:.05,r:.55},red:{c:'#c8564b',m:.2,r:.5},blue:{c:'#3d63c8',m:.3,r:.45},orange:{c:'#e3925a',m:.25,r:.5},rubber:{c:'#1b1d20',m:0,r:.9},silicon:{c:'#8c7bd0',m:.6,r:.25},
+shell:{c:'#c9d6cf',m:.2,r:.3,o:.18},mirror:{c:'#e9f2ff',m:1,r:.02},batt:{c:'#efe0c0',m:.1,r:.6},backglass:{c:'#e2b4a0',m:.15,r:.35},cyan:{c:'#7fd8c8',e:'#7fd8c8',ei:.9},fluid:{c:'#5aa0d8',m:0,r:.2,o:.45},silver:{c:'#dfe5ec',m:.9,r:.3}};
+const mkMat=k=>{let d=MT[k];if(!d)d=(typeof k==='string'&&k[0]==='#')?{c:k,m:.4,r:.5}:MT.steel;
+ const m=new THREE.MeshStandardMaterial({color:d.c,metalness:d.m,roughness:d.r});
+ if(d.e){m.emissive=new THREE.Color(d.e);m.emissiveIntensity=d.ei||1}
+ if(d.o){m.transparent=true;m.opacity=d.o;m.depthWrite=false}return m};
+class HX extends THREE.Curve{constructor(R,n,h){super();this.R=R;this.n=n;this.h=h}getPoint(t,o=new THREE.Vector3()){const a=t*this.n*TAU;return o.set(this.R*Math.cos(a),(t-.5)*this.h,this.R*Math.sin(a))}}
+const gearGeo=(r,n,w)=>{const sh=new THREE.Shape(),st=TAU/n,th=r*.13;let f=true;
+ for(let i=0;i<n;i++){const a=i*st;for(const[rr,aa]of[[r,a-st*.3],[r+th,a-st*.17],[r+th,a+st*.17],[r,a+st*.3]]){const x=rr*Math.cos(aa),y=rr*Math.sin(aa);if(f){sh.moveTo(x,y);f=false}else sh.lineTo(x,y)}}
+ const h=new THREE.Path();h.absarc(0,0,r*.28,0,TAU,true);sh.holes.push(h);const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false});g.translate(0,0,-w/2);return g};
+const geoFor=s=>{const a=s.a;switch(s.k){
+ case'box':return new THREE.BoxGeometry(...a);
+ case'cyl':return new THREE.CylinderGeometry(a[0],a[1],a[2],a[3]);
+ case'tube':return new THREE.CylinderGeometry(a[0],a[1],a[2],a[3],1,true);
+ case'sph':return new THREE.SphereGeometry(a[0],24,16);
+ case'tor':return new THREE.TorusGeometry(a[0],a[1],12,44);
+ case'lathe':return new THREE.LatheGeometry(a[0].map(p=>new THREE.Vector2(p[0],p[1])),44);
+ case'gear':return gearGeo(...a);
+ case'helix':return new THREE.TubeGeometry(new HX(a[0],a[2],a[3]),Math.ceil(a[2]*22),a[1],8,false);
+ case'path':return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a[0].map(p=>new THREE.Vector3(...p))),64,a[1],8,false);
+ default:throw new Error('Unknown shape '+s.k)}};
+
+/* ---------- model builder (pure) ---------- */
+function buildModel(d){
+ const parts=d.make(),root=new THREE.Group(),map={},meshes=[];
+ for(const p of parts){p.g=new THREE.Group();p.a=new THREE.Group();p.vis=new THREE.Group();p.g.add(p.a);p.a.add(p.vis);p.meshes=[];map[p.id]=p}
+ for(const p of parts){
+  const par=p.par?map[p.par]:null,pp=par?par.pv:[0,0,0],ab=p.pv;
+  p.g.position.set(ab[0]-pp[0],ab[1]-pp[1],ab[2]-pp[2]);p.base=p.g.position.clone();(par?par.a:root).add(p.g);
+  for(const s of p.s){
+   const geo=geoFor(s),mat=mkMat(s.m);if(s.k==='tube'||s.k==='lathe')mat.side=THREE.DoubleSide;
+   const m=new THREE.Mesh(geo,mat);m.position.set(s.p[0]-ab[0],s.p[1]-ab[1],s.p[2]-ab[2]);if(s.r)m.rotation.set(...s.r);
+   const soft=!!(MT[s.m]&&MT[s.m].o);m.castShadow=!soft;m.receiveShadow=!soft;
+   m.userData={part:p,soft,e0:mat.emissive.getHex(),ei0:mat.emissiveIntensity,o0:mat.opacity,t0:mat.transparent,dw0:mat.depthWrite,p0:m.position.clone(),r0:m.rotation.clone()};
+   if(s.k!=='helix'&&s.k!=='path'){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,28),new THREE.LineBasicMaterial({color:0xf3dfa6,transparent:true,opacity:.5,depthWrite:false}));e.visible=false;m.add(e)}
+   p.vis.add(m);p.meshes.push(m);meshes.push(m)}}
+ const holder=new THREE.Group();holder.add(root);if(d.rot)holder.rotation.set(...d.rot);return{d,parts,map,root:holder,inner:root,meshes}}
+const EXK=1.3;
+const setExplode=(M,f)=>{for(const p of M.parts)p.g.position.set(p.base.x+p.ex[0]*f*EXK,p.base.y+p.ex[1]*f*EXK,p.base.z+p.ex[2]*f*EXK)};
+const disposeObj=o=>{o.traverse(c=>{if(c.geometry)c.geometry.dispose();if(c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(m=>m.dispose())})};
+
+/* ---------- renderer / scene ---------- */
+const cv=$('#cv'),stageEl=$('#stage');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){showErr('WebGL is not available in this browser, so the 3D exhibits cannot be shown.');throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6;
+const cam=new THREE.PerspectiveCamera(34,1,.1,500);cam.position.set(8,6,9);
+const controls=new OrbitControls(cam,cv);controls.enableDamping=true;controls.dampingFactor=.08;controls.screenSpacePanning=true;controls.autoRotateSpeed=.9;
+scene.add(new THREE.HemisphereLight(0xfff1d2,0x0e2a22,.75));
+const spot=new THREE.SpotLight(0xffecc4,60,0,.6,.65,1.2);spot.castShadow=true;spot.shadow.mapSize.set(2048,2048);spot.shadow.bias=-.0004;spot.shadow.normalBias=.03;scene.add(spot,spot.target);
+const fill=new THREE.DirectionalLight(0x9fe0c8,.7);scene.add(fill);
+const stage=new THREE.Group();scene.add(stage);
+const fxGroup=new THREE.Group();scene.add(fxGroup);
+const lineGroup=new THREE.Group();scene.add(lineGroup);
+
+/* ---------- FX helpers passed to simulations ---------- */
+const F={
+ flow(fn,n,color,size,speed){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+  const o=new THREE.Points(g,new THREE.PointsMaterial({color,size,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));o.frustumCulled=false;fxGroup.add(o);
+  const f={isFlow:true,obj:o,phase:0,speed:speed||0,update(dt){this.phase+=this.speed*dt;const a=g.attributes.position.array;for(let i=0;i<n;i++){const p=fn(fr(i/n+this.phase),i,n);a[i*3]=p[0];a[i*3+1]=p[1];a[i*3+2]=p[2]}g.attributes.position.needsUpdate=true}};f.update(0);return f},
+ glowMesh(m,c,k){m.userData.gl=k>0?{c,k}:null;applyEm(m)},
+ glow(part,c,k){for(const m of part.meshes)F.glowMesh(m,c,k)},
+ glowSphere(r,c){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false}));m.visible=false;fxGroup.add(m);return m},
+ ring(c){const m=new THREE.Mesh(new THREE.RingGeometry(.94,1,64),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}));fxGroup.add(m);return m},
+ arrow(c){const a=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),1.4,c,.35,.2);fxGroup.add(a);return a},
+ line(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xff6a50}));l.frustumCulled=false;fxGroup.add(l);
+  return{obj:l,set(p){const a=g.attributes.position.array;a[0]=p[0][0];a[1]=p[0][1];a[2]=p[0][2];a[3]=p[1][0];a[4]=p[1][1];a[5]=p[1][2];g.attributes.position.needsUpdate=true}}},
+ points(pos,ang,c){const n=ang.length,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const col=new Float32Array(n*3);g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  const o=new THREE.Points(g,new THREE.PointsMaterial({size:.14,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));o.frustumCulled=false;fxGroup.add(o);const b=new THREE.Color(c);
+  return{obj:o,light(th){for(let i=0;i<n;i++){const d=(((th-ang[i])%TAU)+TAU)%TAU,k=Math.exp(-d*1.1);col[i*3]=b.r*k;col[i*3+1]=b.g*k;col[i*3+2]=b.b*k}g.attributes.color.needsUpdate=true}}},
+ bloch(x,y){const gr=new THREE.Group();gr.position.set(x,y,0);
+  gr.add(new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0xd8b468,wireframe:true,transparent:true,opacity:.2})));
+  for(const d of[[1,0,0],[0,1,0],[0,0,1]])gr.add(new THREE.ArrowHelper(new THREE.Vector3(...d),new THREE.Vector3(),1.25,0x5d776c,.1,.06));
+  const ar=new THREE.ArrowHelper(new THREE.Vector3(0,1,0),new THREE.Vector3(),1,0xffd27a,.25,.15);gr.add(ar);fxGroup.add(gr);
+  return{obj:gr,setState(a){ar.setDirection(new THREE.Vector3(0,Math.cos(a),Math.sin(a)))}}}
+};
+
+/* ---------- state ---------- */
+const S={dev:null,M:null,sel:null,hov:null,mode:'free',xray:false,exVal:75,exF:0,iso:null,hidden:new Set(),X:null,labels:true,userRot:false,
+ sim:{play:true,speed:1,t:0},tour:{i:0,t:0,play:true},q:'',room:'all',diff:'',fav:new Set(store.get('ae.fav',[])),recent:store.get('ae.recent',[]),seen:store.get('ae.seen',{}),thumbs:{},order:[]};
+const byId=id=>DEVICES.find(d=>d.id===id);
+for(const d of DEVICES){try{d.n=d.make().length}catch(e){d.n=0}}
+let lastIn=performance.now(),tw=null,dirty=true,shadowDirty=true,plinth=null,fitInfo=null,viewDir=new THREE.Vector3(1,.7,1.1).normalize();
+const GOLD=0xe0b45c;
+
+function applyEm(m){const u=m.userData,mt=m.material;
+ if(u.gl){mt.emissive.set(u.gl.c);mt.emissiveIntensity=u.gl.k}
+ else if(u.part===S.sel){mt.emissive.set(GOLD);mt.emissiveIntensity=.5}
+ else if(u.part===S.hov){mt.emissive.set(GOLD);mt.emissiveIntensity=.2}
+ else{mt.emissive.setHex(u.e0);mt.emissiveIntensity=u.ei0}dirty=true}
+function applyXray(){if(!S.M)return;for(const m of S.M.meshes){const u=m.userData,mt=m.material,sel=S.sel===u.part;
+  if(S.xray){mt.transparent=true;mt.opacity=sel?.92:(u.o0<1?Math.min(u.o0,.1):.14);mt.depthWrite=sel&&u.o0===1;m.children.forEach(c=>{c.visible=true;c.material.opacity=sel?.95:.45})}
+  else{mt.transparent=u.t0;mt.opacity=u.o0;mt.depthWrite=u.dw0;m.children.forEach(c=>c.visible=false)}mt.needsUpdate=true}
+ shadowDirty=dirty=true}
+let pickables=[];
+const partVisible=p=>!S.hidden.has(p.id)&&(!S.iso||S.iso===p.id);
+function applyVis(){if(!S.M)return;pickables=[];for(const p of S.M.parts){const v=partVisible(p);p.vis.visible=v;if(v)pickables.push(...p.meshes)}
+ $$('.plac').forEach(el=>{const q=S.M.map[el.dataset.p];if(q)el.classList.toggle('off',!partVisible(q))});shadowDirty=dirty=true}
+const partOf=id=>S.M&&S.M.map[id];
+
+/* ---------- camera ---------- */
+function measure(M){M.root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(M.root);setExplode(M,1);M.root.updateMatrixWorld(true);const e=new THREE.Box3().setFromObject(M.root).union(b);setExplode(M,0);M.root.updateMatrixWorld(true);
+ return{b,e,c:e.getCenter(new THREE.Vector3()),r:e.getSize(new THREE.Vector3()).length()/2,rc:b.getCenter(new THREE.Vector3()),rr:b.getSize(new THREE.Vector3()).length()/2}}
+function distFor(r){const w=stageEl.clientWidth||1000,vf=THREE.MathUtils.degToRad(cam.fov/2);const side=S.labels&&w>860?Math.min(.62,560/w):0;
+ const hf=Math.atan(Math.tan(vf)*cam.aspect);return Math.max(r/Math.sin(vf)*.8,r/(Math.tan(hf)*Math.max(.4,1-side))*.84)}
+function poseFor(dir,c,r){return c.clone().addScaledVector(dir.clone().normalize(),distFor(r))}
+function flyTo(pos,tgt,dur=1){tw={p0:cam.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,k:0,dur};dirty=true}
+const tgtCenter=()=>fitInfo.c.clone().add(new THREE.Vector3(0,-fitInfo.r*.06,0));
+function goView(dir){if(!fitInfo)return;viewDir.copy(dir).normalize();flyTo(poseFor(viewDir,tgtCenter(),fitInfo.r),tgtCenter())}
+const VIEWS={iso:new THREE.Vector3(1,.62,1.15),front:new THREE.Vector3(0,.08,1),side:new THREE.Vector3(1,.08,0),top:new THREE.Vector3(0,1,.001)};
+let relayT;
+controls.addEventListener('start',()=>{tw=null;lastIn=performance.now()});controls.addEventListener('change',()=>{dirty=true});
+controls.addEventListener('end',()=>{clearTimeout(relayT);relayT=setTimeout(layoutPlacards,350)});
+
+/* ---------- opening an exhibit ---------- */
+let opening=0;
+async function openDevice(id,{mode}={}){
+ const d=byId(id);if(!d)return;const tk=++opening;
+ stageEl.classList.add('swap');setLoad('Preparing the '+d.name.toLowerCase()+'…');$('#err').classList.add('off');await new Promise(r=>setTimeout(r,280));
+ if(tk!==opening)return;
+ try{
+  simStop();
+  if(S.M){stage.remove(S.M.root);disposeObj(S.M.root);lineGroup.clear()}
+  if(plinth){stage.remove(plinth);disposeObj(plinth);plinth=null}
+  fxGroup.children.slice().forEach(c=>{fxGroup.remove(c);disposeObj(c)});
+  $('#plq').innerHTML='';$('#plq').dataset.sig='';$('#lines').innerHTML='';
+  const M=buildModel(d);
+  Object.assign(S,{dev:d,M,sel:null,hov:null,iso:null,hidden:new Set(),X:null,xray:false,exF:0,mode:'free'});S.tour={i:0,t:0,play:true};S.sim.t=0;S.sim.play=true;
+  stage.add(M.root);fitInfo=measure(M);
+  for(const p of M.parts){const b=new THREE.Box3().setFromObject(p.vis);p.lc=p.vis.worldToLocal(b.getCenter(new THREE.Vector3()))}
+  const R=fitInfo.r,e=fitInfo.e,low=Math.min(e.min.y,fitInfo.b.min.y)-R*.08;
+  // plinth
+  const bb=fitInfo.b,fw=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z,R*.45)*1.08,ph=R*.13;
+  plinth=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(fw,ph,fw),new THREE.MeshStandardMaterial({color:'#d8ccad',roughness:.85,metalness:0}));body.position.y=-ph/2;body.receiveShadow=true;body.castShadow=true;
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(fw*1.015,ph*.05,fw*1.015),new THREE.MeshStandardMaterial({color:'#c9a45a',roughness:.35,metalness:.8}));trim.position.y=-ph*.03;
+  const shadowCatch=new THREE.Mesh(new THREE.PlaneGeometry(fw*6,fw*6),new THREE.ShadowMaterial({opacity:.28}));shadowCatch.rotation.x=-H;shadowCatch.position.y=-ph+.002;shadowCatch.receiveShadow=true;
+  plinth.add(body,trim,shadowCatch);plinth.position.set(fitInfo.rc.x,low,fitInfo.rc.z);stage.add(plinth);
+  // lights
+  const c=fitInfo.c;spot.position.set(c.x+R*.25,c.y+R*3.2,c.z+R*.5);spot.target.position.copy(c);spot.target.updateMatrixWorld();spot.distance=R*12;spot.intensity=60*Math.max(1,(R/4)**2);
+  const sc=spot.shadow.camera;sc.near=R*.5;sc.far=R*8;sc.updateProjectionMatrix();fill.position.set(c.x-R*2,c.y+R*.6,c.z+R*2);
+  cam.near=R/60;cam.far=R*60;cam.updateProjectionMatrix();controls.minDistance=R*.2;controls.maxDistance=R*8;
+  for(const p of M.parts){p.line=null}
+  viewDir.copy(d.view?new THREE.Vector3(...d.view):VIEWS.iso).normalize();
+  const tc=tgtCenter();cam.position.copy(poseFor(viewDir,tc,R*1.35));controls.target.copy(tc);controls.update();goView(viewDir);
+  applyVis();applyXray();setExplode(M,0);
+  S.recent=[id,...S.recent.filter(x=>x!==id)].slice(0,8);store.set('ae.recent',S.recent);history.replaceState(null,'','#'+id);
+  // titles
+  const room=ROOMS.indexOf(d.cat)+1;
+  $('#sRoom').textContent=`ROOM ${room} · ${CATS[d.cat].toUpperCase()}`;$('#sName').textContent=d.name;$('#sTag').textContent=(TAG[d.id]||['Lift the lid on how it works'])[0];
+  $('#sFid').textContent=FID[d.fid];$('#sFid').title=FIDL[d.fid];
+  setLoad('',false);requestAnimationFrame(()=>stageEl.classList.remove('swap'));
+  renderStrip();renderMech();layoutPlacards(true);setMode(mode||'free',true);queueThumbs();
+  dirty=shadowDirty=true;
+ }catch(err){console.error(err);showErr('Failed to build “'+d.name+'”: '+err.message);$('#errBtn').onclick=()=>openDevice(id)}
+}
+
+/* ---------- placards & leader lines ---------- */
+const v3=new THREE.Vector3(),tmpCam=new THREE.PerspectiveCamera();
+const screenOf=(p,camera)=>{v3.copy(p.lc);p.vis.localToWorld(v3);v3.project(camera);return{x:(v3.x+1)/2*stageEl.clientWidth,y:(1-v3.y)/2*stageEl.clientHeight,z:v3.z}};
+function layoutPlacards(rebuild){const M=S.M;if(!M)return;const box=$('#plq'),W=stageEl.clientWidth,Hh=stageEl.clientHeight,mobile=W<=860;
+ // project with the pose the camera is heading to
+ M.root.updateMatrixWorld(true);tmpCam.copy(cam);if(tw){tmpCam.position.copy(tw.p1);tmpCam.lookAt(tw.t1)}tmpCam.updateMatrixWorld(true);
+ const pts=M.parts.map(p=>({p,...screenOf(p,tmpCam)}));
+ // split sides by screen x, keep them balanced
+ const byX=[...pts].sort((a,b)=>a.x-b.x);const half=Math.ceil(pts.length/2);
+ let left=byX.filter(q=>q.x<W/2),right=byX.filter(q=>q.x>=W/2);
+ while(left.length>half){right.unshift(left.pop())}while(right.length>half){left.push(right.shift())}
+ const ord=[...pts].sort((a,b)=>a.y-b.y);S.order=ord.map(q=>q.p);
+ const compact=Math.max(left.length,right.length)>5||Hh<600;box.classList.toggle('compact',compact);
+ const sig=left.map(q=>q.p.id).join()+'|'+right.map(q=>q.p.id).join()+'|'+compact+mobile;
+ const seen=S.seen[S.dev.id]||[];
+ if(rebuild||box.dataset.sig!==sig){box.dataset.sig=sig;
+  box.innerHTML=ord.map((q,i)=>{const r=right.includes(q);return`<div class="plac ${r?'r':''} ${seen.includes(q.p.id)?'seen':''} ${S.sel===q.p?'sel':''} ${partVisible(q.p)?'':'off'}" data-p="${q.p.id}" tabindex="0" role="button" style="animation-delay:${.15+i*.04}s">
+   <div class="no">${i+1}</div><div class="t"><div class="n">${q.p.name}</div><div class="s">${sub(q.p)}</div></div><i class="dot"></i></div>`}).join('');
+  $('#lines').innerHTML=M.parts.map(p=>`<line data-l="${p.id}"/><circle r="2.6" data-c="${p.id}"/>`).join('')}
+ if(mobile){$$('.plac').forEach(el=>el.style.cssText='');return}
+ const ph=(box.querySelector('.plac')||{}).offsetHeight||56,gap=compact?8:14,pw=compact?240:(W<1100?220:270),mx=28;
+ const place=(list,side,top)=>{const sorted=[...list].sort((a,b)=>a.y-b.y);let y=top;const bottom=Hh-24;
+  const ys=sorted.map(q=>{const t=Math.max(y,Math.min(q.y-ph/2,bottom-ph));y=t+ph+gap;return t});
+  const over=y-gap-bottom;if(over>0)for(let i=ys.length-1,lim=bottom;i>=0;i--){ys[i]=Math.min(ys[i],lim-ph);lim=ys[i]-gap}
+  sorted.forEach((q,i)=>{const el=box.querySelector(`[data-p="${q.p.id}"]`);if(!el)return;el.style.top=Math.max(top*.6,ys[i])+'px';el.style.width=pw+'px';if(side==='l'){el.style.left=mx+'px';el.style.right=''}else{el.style.right=mx+'px';el.style.left=''}el.dataset.side=side})};
+ const titleBottom=($('#stitle').offsetTop+$('#stitle').offsetHeight)+18;
+ place(left,'l',titleBottom);place(right,'r',70);dirty=true}
+function drawLines(){if(!S.M||!S.labels||stageEl.clientWidth<=860)return;const sr=stageEl.getBoundingClientRect();
+ for(const p of S.M.parts){const l=$(`#lines [data-l="${p.id}"]`),c=$(`#lines [data-c="${p.id}"]`),el=$(`#plq [data-p="${p.id}"]`);if(!l||!el)continue;
+  const vis=partVisible(p);const s=screenOf(p,cam);if(!vis||s.z>1){l.style.display=c.style.display='none';continue}l.style.display=c.style.display='';
+  const r=el.getBoundingClientRect(),x1=el.dataset.side==='l'?r.right-sr.left:r.left-sr.left,y1=r.top-sr.top+r.height/2;
+  l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',s.x);l.setAttribute('y2',s.y);c.setAttribute('cx',s.x);c.setAttribute('cy',s.y);l.classList.toggle('sel',S.sel===p)}}
+$('#plq').addEventListener('click',e=>{const el=e.target.closest('.plac');if(el){select(el.dataset.p===(S.sel&&S.sel.id)?null:el.dataset.p,{fly:true})}});
+$('#plq').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.plac');if(el){e.preventDefault();select(el.dataset.p,{fly:true})}}});
+$('#plq').addEventListener('pointerover',e=>{const el=e.target.closest('.plac');const p=el?partOf(el.dataset.p):null;if(p!==S.hov){const o=S.hov;S.hov=p;[o,p].forEach(x=>x&&x.meshes.forEach(applyEm))}});
+$('#plq').addEventListener('pointerleave',()=>{if(S.hov){const o=S.hov;S.hov=null;o.meshes.forEach(applyEm)}});
+function setLabels(on){S.labels=on;$('#bLab').classList.toggle('on',on);$('#plq').style.display=on?'':'none';$('#lines').style.display=on?'':'none';if(fitInfo)goView(viewDir);if(on)setTimeout(()=>layoutPlacards(true),50)}
+
+/* ---------- selection ---------- */
+function select(id,{fly=false,fromTour=false}={}){const p=id?partOf(id):null;const old=S.sel;S.sel=p;
+ for(const x of[old,p])if(x)x.meshes.forEach(applyEm);
+ if(p){const seen=S.seen[S.dev.id]=S.seen[S.dev.id]||[];if(!seen.includes(id)){seen.push(id);store.set('ae.seen',S.seen);renderVisited();renderMech()}}
+ if(!fromTour&&S.mode==='parts'){S.mode='free'}
+ $$('.plac').forEach(el=>{el.classList.toggle('sel',!!p&&el.dataset.p===p.id);if(p&&el.dataset.p===p.id)el.classList.add('seen')});
+ applyXray();if(p&&fly)focusPart(p);if(!p&&S.mode!=='sim')goView(viewDir);renderTour(true)}
+function focusPart(p){p.vis.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(p.vis);const c=b.getCenter(new THREE.Vector3()),r=Math.max(b.getSize(new THREE.Vector3()).length()/2,fitInfo.r*.3);
+ const mid=c.clone().lerp(tgtCenter(),.45);flyTo(poseFor(viewDir,mid,Math.max(r*1.6,fitInfo.r*.62)),mid)}
+
+/* ---------- pointer picking ---------- */
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
+function pick(ev){const r=cv.getBoundingClientRect();mouse.set((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,cam);
+ const hits=ray.intersectObjects(pickables,false);const h=hits.find(x=>!x.object.userData.soft)||hits[0];return h?h.object.userData.part:null}
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};lastIn=performance.now()});
+cv.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(mv<5&&S.M){const p=pick(e);if(p||S.sel)select(p?p.id:null)}});
+let lastHover=0;
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||down||!S.M)return;const n=performance.now();if(n-lastHover<40)return;lastHover=n;const p=pick(e);if(p!==S.hov){const o=S.hov;S.hov=p;[o,p].forEach(x=>x&&x.meshes.forEach(applyEm))}
+ const hv=$('#hover');cv.style.cursor=p?'pointer':'';if(p){const r=stageEl.getBoundingClientRect();hv.style.display='block';hv.style.left=(e.clientX-r.left+16)+'px';hv.style.top=(e.clientY-r.top+14)+'px';hv.textContent=p.name}else hv.style.display='none'});
+cv.addEventListener('pointerleave',()=>{$('#hover').style.display='none';if(S.hov){const o=S.hov;S.hov=null;o.meshes.forEach(applyEm)}});
+
+/* ---------- mechanism panel ---------- */
+function setExVal(v,quiet){S.exVal=Math.round(v);const s=$('#sExp');s.value=S.exVal;s.style.setProperty('--p',S.exVal+'%');$('#vExp').textContent=S.exVal+'%';dirty=shadowDirty=true;if(!quiet){clearTimeout(relayT);relayT=setTimeout(layoutPlacards,400)}}
+$('#sExp').addEventListener('input',e=>{setExVal(+e.target.value);lastIn=performance.now()});
+$('#bXray').onclick=()=>{S.xray=!S.xray;$('#bXray').classList.toggle('on',S.xray);applyXray();toast(S.xray?'X-ray view':'Solid view')};
+$('#bRot').onclick=()=>{S.userRot=!S.userRot;$('#bRot').classList.toggle('on',S.userRot);toast(S.userRot?'Turntable on':'Turntable off')};
+$('#bLab').onclick=()=>setLabels(!S.labels);
+$('#bShow').onclick=()=>{S.hidden.clear();S.iso=null;applyVis();renderTour();toast('All parts on display')};
+$('#bFav').onclick=()=>toggleFav(S.dev.id);
+function renderMech(){const d=S.dev;if(!d)return;$('#cdots').innerHTML=[1,2,3,4,5].map(i=>`<i class="${i<=d.diff?'f':''}"></i>`).join('');$('#cnote').textContent=`${DIFF[d.diff]} · ${d.diff} of 5`;
+ const seen=(S.seen[d.id]||[]).length,done=DEVICES.filter(x=>isDone(x.id)).length;
+ $('#pnote').textContent=`${seen} of ${S.M.parts.length} placards read here · ${done} of ${DEVICES.length} exhibits complete`;
+ $('#bFav').textContent=S.fav.has(d.id)?'★ Saved':'☆ Save';$('#bFav').classList.toggle('on',S.fav.has(d.id));
+ $('#bXray').classList.toggle('on',S.xray);setExVal(S.exVal,true)}
+$$('#stools [data-v]').forEach(b=>b.onclick=()=>{goView(VIEWS[b.dataset.v]);setTimeout(layoutPlacards,1050)});
+$('#bReset').onclick=()=>{if(S.sel)select(null);goView(VIEWS.iso);setTimeout(layoutPlacards,1050)};
+$('#bFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stageEl.requestFullscreen)stageEl.requestFullscreen().catch(()=>stageEl.classList.toggle('fs'));else stageEl.classList.toggle('fs')};
+
+/* ---------- tour panel (Overview / Anatomy tour / How it works) ---------- */
+function setMode(m,force){if(!S.dev)return;const prev=S.mode;
+ if(m==='sim'&&!S.dev.sim)m='free';S.mode=m;lastIn=performance.now();
+ if(m==='sim')simStart();else if(prev==='sim'||force)simStop();
+ if(m==='parts'){S.tour={i:0,t:0,play:true};if(S.exVal<50)setExVal(75);select(S.order[0].id,{fly:true,fromTour:true})}
+ else if(m==='free'){if(S.sel){const o=S.sel;S.sel=null;o.meshes.forEach(applyEm);$$('.plac').forEach(el=>el.classList.remove('sel'));applyXray()}if(!force)goView(viewDir)}
+ else if(m==='sim'&&S.sel){const o=S.sel;S.sel=null;o.meshes.forEach(applyEm);$$('.plac').forEach(el=>el.classList.remove('sel'));applyXray()}
+ renderTour(true)}
+function renderPills(){const d=S.dev,q=(TAG[d.id]||[])[1]||'How does it work?';
+ $('#pills').innerHTML=`<button data-m="free" class="${S.mode==='free'&&!S.sel?'on':''}">Free roam</button><button data-m="parts" class="${S.mode==='parts'?'on':''}"><span class="ic"></span>Guided tour of the parts</button>${d.sim?`<button data-m="sim" class="${S.mode==='sim'?'on':''}"><span class="ic"></span>${q}</button>`:''}`}
+function renderTour(anim){const d=S.dev;if(!d)return;renderPills();const el=$('#tbody');let h='';
+ if(S.mode==='sim'){const s=d.sim;
+  h=`<p class="lede" style="font-size:22px">${s.desc}</p>
+  <div class="sctl"><button data-sim="play" class="${S.sim.play?'on':''}">${S.sim.play?'❚❚  Pause':'▶  Play'}</button><button data-sim="restart">↺  Restart</button><span class="cap m" style="margin-left:10px">SPEED</span><input type="range" min="10" max="300" value="${S.sim.speed*100}" id="spd" style="--p:${(S.sim.speed*100-10)/290*100}%"><span id="spdv">${S.sim.speed.toFixed(1)}×</span></div>
+  <div id="readout">…</div><div class="sbar"><b id="sbar"></b></div>
+  <ol class="steps" id="steps">${s.steps.map(x=>`<li>${x}</li>`).join('')}</ol>
+  <div class="foot cap">WATCH THE STAGE · HIGHLIGHTED PARTS ARE ACTIVE</div>`}
+ else if(S.sel){const p=S.sel,n=S.order.indexOf(p)+1;const T=p.t;
+  const tourBar=S.mode==='parts'?`<div class="sctl" style="margin:0 0 14px"><button data-tour="prev">‹ Previous</button><button data-tour="play" class="${S.tour.play?'on':''}">${S.tour.play?'❚❚  Pause':'▶  Resume'}</button><button data-tour="next">Next ›</button><span class="cap m" style="margin-left:8px">PART ${n} OF ${S.order.length}</span></div><div class="sbar"><b id="tbar"></b></div>`:'';
+  h=`${tourBar}<div class="cd"><span class="cap">PLACARD ${n} · ${d.name.toUpperCase()}</span><h3>${p.name}</h3><div class="cap m" style="letter-spacing:.2em">${sub(p)}</div>
+  <div class="btns sm"><button data-iso="${p.id}" class="${S.iso===p.id?'on':''}">Isolate</button><button data-focus="${p.id}">Focus</button><button data-eye="${p.id}">${S.hidden.has(p.id)?'Show':'Hide'}</button>${S.mode!=='parts'?'<button data-m="free">← Back to free roam</button>':''}</div>
+  <div class="grid"><div class="w"><span class="cap">WHAT IT IS</span><p>${T[0]}</p></div><div><span class="cap">PURPOSE</span><p>${T[1]}</p></div><div><span class="cap">MATERIALS</span><p>${T[3]}</p></div>
+  <div class="w"><span class="cap">HOW IT WORKS INSIDE</span><p>${T[2]}</p></div><div><span class="cap">WORKS WITH</span><p>${T[4]}</p></div><div class="fail"><span class="cap">IF IT FAILS OR IS REMOVED</span><p>${T[5]}</p></div>
+  <div class="w fact"><span class="cap">ENGINEERING FACT</span><p>${T[6]}</p></div></div></div>`}
+ else{const rel=[...DEVICES.filter(x=>x!==d&&x.cat===d.cat),...DEVICES.filter(x=>x!==d&&x.cat!==d.cat&&Math.abs(x.diff-d.diff)<=1)].slice(0,5);
+  h=`<p class="lede">${d.intro}</p>
+  <div class="chips">${d.specs.map(s=>`<div class="chip"><div class="cap">${s[0]}</div><div>${s[1]}</div></div>`).join('')}</div>
+  <div class="sect"><span class="cap">WHY IT EXISTS</span><p>${d.purpose}</p></div>
+  <div class="sect"><span class="cap">HOW IT WORKS</span><p>${d.how}</p></div>
+  <div class="sect"><span class="cap">WHERE YOU'LL FIND IT</span><ul>${d.apps.map(a=>`<li>${a}</li>`).join('')}</ul></div>
+  <div class="sect"><span class="cap">ABOUT THIS MODEL</span><p><b style="font-weight:400;color:var(--cream)">${FID[d.fid]}.</b> ${FIDL[d.fid]}</p></div>
+  <div class="sect"><span class="cap">RELATED EXHIBITS</span><div class="rel">${rel.map(r=>`<button data-open="${r.id}">${r.name}</button>`).join('')}</div></div>
+  <div class="foot cap">TAP A PLACARD, OR BEGIN A TOUR ABOVE</div>`}
+ el.innerHTML=h;el.classList.remove('in');if(anim){void el.offsetWidth;el.classList.add('in')}}
+$('#tour').addEventListener('click',e=>{const t=e.target;let n;
+ if(n=t.closest('[data-m]')){setMode(n.dataset.m);return}
+ if(n=t.closest('[data-open]')){openDevice(n.dataset.open);stageEl.scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(n=t.closest('[data-eye]')){const id=n.dataset.eye;S.hidden.has(id)?S.hidden.delete(id):S.hidden.add(id);applyVis();renderTour();return}
+ if(n=t.closest('[data-iso]')){const id=n.dataset.iso;S.iso=S.iso===id?null:id;applyVis();renderTour();toast(S.iso?'Isolated':'All parts on display');return}
+ if(n=t.closest('[data-focus]')){focusPart(partOf(n.dataset.focus));return}
+ if(n=t.closest('[data-tour]')){const a=n.dataset.tour;if(a==='play')S.tour.play=!S.tour.play;else tourStep(a==='next'?1:-1);renderTour();return}
+ if(n=t.closest('[data-sim]')){if(n.dataset.sim==='play')S.sim.play=!S.sim.play;else{S.sim.t=0;S.sim.play=true;simStop();simStart()}renderTour();return}});
+$('#tour').addEventListener('input',e=>{if(e.target.id==='spd'){S.sim.speed=e.target.value/100;$('#spdv').textContent=S.sim.speed.toFixed(1)+'×';e.target.style.setProperty('--p',(e.target.value-10)/290*100+'%')}});
+function tourStep(k){const n=S.order.length;S.tour.i=(S.tour.i+k+n)%n;S.tour.t=0;select(S.order[S.tour.i].id,{fly:true,fromTour:true})}
+const TOUR_SEC=7;
+
+/* ---------- simulation ---------- */
+function simStart(){const d=S.dev;if(!d||!d.sim)return;if(!S.X)S.X=d.sim.fx?d.sim.fx(F)||{}:{};fxGroup.visible=true;S.sim.play=true;dirty=shadowDirty=true}
+function simStop(){fxGroup.visible=false;if(!S.M)return;for(const p of S.M.parts){p.a.position.set(0,0,0);p.a.rotation.set(0,0,0);p.a.scale.set(1,1,1);for(const m of p.meshes){m.position.copy(m.userData.p0);m.rotation.copy(m.userData.r0);m.userData.gl=null;applyEm(m)}}
+ S.M.inner.position.set(0,0,0);S.M.inner.rotation.set(0,0,0);dirty=shadowDirty=true}
+function simTick(dt){const sim=S.dev.sim;if(!sim||!S.sim.play)return;const sdt=dt*S.sim.speed;S.sim.t+=sdt;
+ for(const k in S.X){const v=S.X[k];if(v&&v.isFlow)v.update(sdt)}
+ const r=sim.tick({t:S.sim.t,dt:sdt,root:S.M.inner},S.M.map,S.X,F);const ro=$('#readout');if(ro&&r!==undefined)ro.textContent=r;
+ const st=$('#steps');if(st){const n=sim.steps.length,per=3.2,idx=Math.floor(S.sim.t/per)%n;if(st._i!==idx){st._i=idx;[...st.children].forEach((li,i)=>li.classList.toggle('act',i===idx))}const sb=$('#sbar');if(sb)sb.style.width=((S.sim.t/per%1)*100)+'%'}
+ shadowDirty=dirty=true}
+
+/* ---------- catalogue strip ---------- */
+const isDone=id=>(S.seen[id]||[]).length>=3;
+function renderVisited(){$('#vdots').innerHTML=DEVICES.map(d=>`<i class="${isDone(d.id)?'f':''}" title="${d.name}"></i>`).join('')}
+function filtered(){const q=S.q.trim().toLowerCase();return DEVICES.filter(d=>{
+ if(S.room==='fav'&&!S.fav.has(d.id))return false;if(S.room==='recent'&&!S.recent.includes(d.id))return false;if(ROOMS.includes(S.room)&&d.cat!==S.room)return false;
+ if(S.diff){const g=d.diff<=2?'a':d.diff===3?'b':'c';if(g!==S.diff)return false}
+ if(!q)return true;return(d.name+' '+CATS[d.cat]+' '+d.intro+' '+d.purpose+' '+d.specs.map(s=>s.join(' ')).join(' ')+' '+d.apps.join(' ')).toLowerCase().includes(q)})
+ .sort((a,b)=>S.room==='recent'?S.recent.indexOf(a.id)-S.recent.indexOf(b.id):0)}
+function renderRooms(){$('#rooms').innerHTML=[['all','All rooms'],['recent','Recently visited'],['fav','★ Saved'],...ROOMS.map((k,i)=>[k,CATS[k]])].map(([k,v])=>`<button class="${S.room===k?'on':''}" data-room="${k}">${v}</button>`).join('')}
+function renderStrip(){const list=filtered(),st=$('#strip');
+ $('#nowEx').textContent=list.length===DEVICES.length?`NOW EXHIBITING · ${DEVICES.length} MACHINES`:`SHOWING ${list.length} OF ${DEVICES.length} MACHINES`;
+ st.innerHTML=list.length?list.map(d=>`<div class="tile ${S.dev&&S.dev.id===d.id?'cur':''}" data-open="${d.id}" tabindex="0" role="listitem" title="${d.name} · ${CATS[d.cat]}">
+  <div class="fr"><div class="in" data-th="${d.id}">${S.thumbs[d.id]?`<img alt="" src="${S.thumbs[d.id]}">`:'<i></i>'}</div></div>
+  ${isDone(d.id)?'<span class="seen" title="Explored"></span>':''}<button class="star ${S.fav.has(d.id)?'on':''}" data-fav="${d.id}" aria-label="Save">${S.fav.has(d.id)?'★':'☆'}</button>
+  <div class="nm">${d.name}</div><div class="sb">${d.n} PARTS · ${'●'.repeat(d.diff)}</div></div>`).join(''):'<div class="empty">Nothing in the collection matches. Try another room or search.</div>';
+ const cur=st.querySelector('.tile.cur');if(cur){const l=cur.offsetLeft-st.offsetLeft;if(l<st.scrollLeft||l+cur.offsetWidth>st.scrollLeft+st.clientWidth)st.scrollTo({left:l-40,behavior:'smooth'})}}
+$('#strip').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const o=e.target.closest('[data-open]');if(o&&(!S.dev||o.dataset.open!==S.dev.id))openDevice(o.dataset.open)});
+$('#strip').addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest('[data-open]');if(o)openDevice(o.dataset.open)}});
+$('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(b){S.room=b.dataset.room;renderRooms();renderStrip()}});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderStrip()});
+$('#diff').addEventListener('change',e=>{S.diff=e.target.value;renderStrip()});
+function toggleFav(id){S.fav.has(id)?S.fav.delete(id):S.fav.add(id);store.set('ae.fav',[...S.fav]);toast(S.fav.has(id)?'★ Saved to your collection':'Removed from saved');renderStrip();renderMech()}
+
+/* ---------- thumbnails (second offscreen renderer, lazy, one at a time) ---------- */
+let thr,thEnv,thQueue=[],thBusy=false;
+function queueThumbs(){if(thBusy)return;thQueue=DEVICES.filter(d=>!S.thumbs[d.id]).map(d=>d.id);if(thQueue.length){thBusy=true;setTimeout(thumbStep,500)}}
+function thumbStep(){const id=thQueue.shift();if(!id){thBusy=false;return}
+ try{if(!thr){thr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});thr.setSize(320,184,false);thr.toneMapping=THREE.ACESFilmicToneMapping;thr.toneMappingExposure=1.15;thEnv=new THREE.PMREMGenerator(thr).fromScene(new RoomEnvironment(),.04).texture}
+  const d=byId(id),M=buildModel(d),sc=new THREE.Scene();sc.environment=thEnv;sc.environmentIntensity=.7;sc.add(new THREE.HemisphereLight(0xfff1d2,0x0e2a22,.8));const dl=new THREE.DirectionalLight(0xfff0d0,2.2);dl.position.set(4,9,6);sc.add(dl);sc.add(M.root);
+  setExplode(M,.55);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),r=bb.getSize(new THREE.Vector3()).length()/2;
+  const tc=new THREE.PerspectiveCamera(32,320/184,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,r/Math.sin(THREE.MathUtils.degToRad(16))*.9);tc.lookAt(c);
+  thr.render(sc,tc);S.thumbs[id]=thr.domElement.toDataURL('image/png');disposeObj(M.root);
+  $$(`[data-th="${id}"]`).forEach(el=>el.innerHTML=`<img alt="" src="${S.thumbs[id]}">`)}catch(e){console.warn('thumbnail failed',id,e)}
+ setTimeout(thumbStep,60)}
+
+/* ---------- main loop ---------- */
+let lw=0,lh=0;
+function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;
+ if(Math.abs(w-lw)>4||Math.abs(h-lh)>4){lw=w;lh=h;clearTimeout(relayT);relayT=setTimeout(()=>{if(fitInfo&&!S.sel)goView(viewDir);layoutPlacards()},200)}}
+new ResizeObserver(resize).observe(stageEl);
+const clock=new THREE.Clock();
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05),now=performance.now();
+ if(tw){tw.k+=dt/tw.dur;const e=ease(Math.min(1,tw.k));cam.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.t0,tw.t1,e);if(tw.k>=1)tw=null;dirty=true}
+ controls.autoRotate=S.userRot||(!S.sel&&S.mode==='free'&&!tw&&now-lastIn>9000);if(controls.update())dirty=true;if(controls.autoRotate)dirty=true;
+ if(S.M){
+  const target=S.exVal/100;if(Math.abs(S.exF-target)>.0005){S.exF+=(target-S.exF)*Math.min(1,dt*5);setExplode(S.M,S.exF);shadowDirty=dirty=true}
+  if(S.mode==='sim'&&S.dev.sim)simTick(dt);
+  if(S.mode==='parts'&&S.sel&&S.tour.play){S.tour.t+=dt;const b=$('#tbar');if(b)b.style.width=Math.min(100,S.tour.t/TOUR_SEC*100)+'%';if(S.tour.t>=TOUR_SEC)tourStep(1)}
+  if(S.sel){const k=.42+.18*Math.sin(now/300);for(const m of S.sel.meshes)if(!m.userData.gl)m.material.emissiveIntensity=k;dirty=true}
+  if(controls.autoRotate&&S.labels&&now%1400<20)layoutPlacards()}
+ if(dirty){S.M&&S.M.root.updateMatrixWorld(true);drawLines();if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}renderer.render(scene,cam);dirty=false}}
+
+/* ---------- keyboard ---------- */
+const step=n=>{const list=filtered().length?filtered():DEVICES;let i=list.indexOf(S.dev);if(i<0)i=0;openDevice(list[(i+n+list.length)%list.length].id)};
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;
+ if(e.key==='/'&&tg!=='INPUT'){e.preventDefault();$('#q').focus();$('#q').scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();lastIn=performance.now();
+ if(k==='escape'&&S.sel){select(null);return}
+ if(k==='e'){setExVal(S.exVal>5?0:75);toast(S.exVal?'Disassembled':'Reassembled')}else if(k==='x')$('#bXray').click();else if(k==='l')$('#bLab').click();else if(k==='r')$('#bReset').click();else if(k==='f')$('#bFs').click();
+ else if(k.length===1&&'1234'.includes(k))$$('#stools [data-v]')[+k-1].click();
+ else if(k===' '&&(S.mode==='sim'||S.mode==='parts')&&tg!=='BUTTON'){e.preventDefault();if(S.mode==='sim')S.sim.play=!S.sim.play;else S.tour.play=!S.tour.play;renderTour()}
+ else if(k==='[')step(-1);else if(k===']')step(1);
+ else if((k==='arrowright'||k==='arrowleft')&&S.mode==='parts'){tourStep(k==='arrowright'?1:-1)}});
+document.addEventListener('fullscreenchange',()=>resize());
+
+/* ---------- boot ---------- */
+renderVisited();renderRooms();renderStrip();resize();frame();
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(byId(id)&&(!S.dev||S.dev.id!==id))openDevice(id)});
+const start=byId(location.hash.slice(1))?location.hash.slice(1):'smartphone';
+S.exVal=75;
+await openDevice(start);
+window.__app={S,openDevice,select,setMode,F,layoutPlacards};
+
+</script>
+</body>
+</html>
