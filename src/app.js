@@ -141,8 +141,8 @@ const partOf=id=>S.M&&S.M.map[id];
 /* ---------- camera ---------- */
 function measure(M){M.root.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(M.root);setExplode(M,1);M.root.updateMatrixWorld(true);const e=new THREE.Box3().setFromObject(M.root).union(b);setExplode(M,0);M.root.updateMatrixWorld(true);
  return{b,e,c:e.getCenter(new THREE.Vector3()),r:e.getSize(new THREE.Vector3()).length()/2,rc:b.getCenter(new THREE.Vector3()),rr:b.getSize(new THREE.Vector3()).length()/2}}
-function distFor(r){const w=stageEl.clientWidth||1000,vf=THREE.MathUtils.degToRad(cam.fov/2);const side=S.labels&&w>860?Math.min(.62,560/w):0;
- const hf=Math.atan(Math.tan(vf)*cam.aspect);return Math.max(r/Math.sin(vf)*.8,r/(Math.tan(hf)*Math.max(.4,1-side))*.84)}
+function distFor(r){const w=stageEl.clientWidth||1000,vf=THREE.MathUtils.degToRad(cam.fov/2);const side=S.labels&&w>860?Math.min(.55,450/w):0;
+ const hf=Math.atan(Math.tan(vf)*cam.aspect);return Math.max(r/Math.sin(vf)*.72,r/(Math.tan(hf)*Math.max(.4,1-side))*.8)}
 function poseFor(dir,c,r){return c.clone().addScaledVector(dir.clone().normalize(),distFor(r))}
 function flyTo(pos,tgt,dur=1){tw={p0:cam.position.clone(),t0:controls.target.clone(),p1:pos,t1:tgt,k:0,dur};dirty=true}
 const tgtCenter=()=>fitInfo.c.clone().add(new THREE.Vector3(0,-fitInfo.r*.06,0));
@@ -188,7 +188,7 @@ async function openDevice(id,{mode}={}){
   // titles
   const room=ROOMS.indexOf(d.cat)+1;
   $('#sRoom').textContent=`ROOM ${room} · ${CATS[d.cat].toUpperCase()}`;$('#sName').textContent=d.name;$('#sTag').textContent=(TAG[d.id]||['Lift the lid on how it works'])[0];
-  $('#sFid').textContent=FID[d.fid];$('#sFid').title=FIDL[d.fid];
+  $('#miniName').textContent=d.name;$('#miniRoom').textContent=`Room ${room} · ${CATS[d.cat]}`;$('#sFid').textContent=FID[d.fid];$('#sFid').title=FIDL[d.fid];
   setLoad('',false);requestAnimationFrame(()=>stageEl.classList.remove('swap'));
   renderStrip();renderMech();layoutPlacards(true);setMode(mode||'free',true);queueThumbs();
   dirty=shadowDirty=true;
@@ -207,7 +207,7 @@ function layoutPlacards(rebuild){const M=S.M;if(!M)return;const box=$('#plq'),W=
  let left=byX.filter(q=>q.x<W/2),right=byX.filter(q=>q.x>=W/2);
  while(left.length>half){right.unshift(left.pop())}while(right.length>half){left.push(right.shift())}
  const ord=[...pts].sort((a,b)=>a.y-b.y);S.order=ord.map(q=>q.p);
- const compact=Math.max(left.length,right.length)>5||Hh<600;box.classList.toggle('compact',compact);
+ const compact=Math.max(left.length,right.length)*44>Hh-130;box.classList.toggle('compact',compact);
  const sig=left.map(q=>q.p.id).join()+'|'+right.map(q=>q.p.id).join()+'|'+compact+mobile;
  const seen=S.seen[S.dev.id]||[];
  if(rebuild||box.dataset.sig!==sig){box.dataset.sig=sig;
@@ -215,13 +215,13 @@ function layoutPlacards(rebuild){const M=S.M;if(!M)return;const box=$('#plq'),W=
    <div class="no">${i+1}</div><div class="t"><div class="n">${q.p.name}</div><div class="s">${sub(q.p)}</div></div><i class="dot"></i></div>`}).join('');
   $('#lines').innerHTML=M.parts.map(p=>`<line data-l="${p.id}"/><circle r="2.6" data-c="${p.id}"/>`).join('')}
  if(mobile){$$('.plac').forEach(el=>el.style.cssText='');return}
- const ph=(box.querySelector('.plac')||{}).offsetHeight||56,gap=compact?8:14,pw=compact?240:(W<1100?220:270),mx=28;
+ const ph=(box.querySelector('.plac')||{}).offsetHeight||40,gap=compact?5:8,pw=compact?(W<1100?170:190):(W<1100?180:210),mx=14;
  const place=(list,side,top)=>{const sorted=[...list].sort((a,b)=>a.y-b.y);let y=top;const bottom=Hh-24;
   const ys=sorted.map(q=>{const t=Math.max(y,Math.min(q.y-ph/2,bottom-ph));y=t+ph+gap;return t});
   const over=y-gap-bottom;if(over>0)for(let i=ys.length-1,lim=bottom;i>=0;i--){ys[i]=Math.min(ys[i],lim-ph);lim=ys[i]-gap}
   sorted.forEach((q,i)=>{const el=box.querySelector(`[data-p="${q.p.id}"]`);if(!el)return;el.style.top=Math.max(top*.6,ys[i])+'px';el.style.width=pw+'px';if(side==='l'){el.style.left=mx+'px';el.style.right=''}else{el.style.right=mx+'px';el.style.left=''}el.dataset.side=side})};
  const titleBottom=($('#stitle').offsetTop+$('#stitle').offsetHeight)+18;
- place(left,'l',titleBottom);place(right,'r',70);dirty=true}
+ place(left,'l',titleBottom);place(right,'r',52);dirty=true}
 function drawLines(){if(!S.M||!S.labels||stageEl.clientWidth<=860)return;const sr=stageEl.getBoundingClientRect();
  for(const p of S.M.parts){const l=$(`#lines [data-l="${p.id}"]`),c=$(`#lines [data-c="${p.id}"]`),el=$(`#plq [data-p="${p.id}"]`);if(!l||!el)continue;
   const vis=partVisible(p);const s=screenOf(p,cam);if(!vis||s.z>1){l.style.display=c.style.display='none';continue}l.style.display=c.style.display='';
@@ -231,7 +231,7 @@ $('#plq').addEventListener('click',e=>{const el=e.target.closest('.plac');if(el)
 $('#plq').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.plac');if(el){e.preventDefault();select(el.dataset.p,{fly:true})}}});
 $('#plq').addEventListener('pointerover',e=>{const el=e.target.closest('.plac');const p=el?partOf(el.dataset.p):null;if(p!==S.hov){const o=S.hov;S.hov=p;[o,p].forEach(x=>x&&x.meshes.forEach(applyEm))}});
 $('#plq').addEventListener('pointerleave',()=>{if(S.hov){const o=S.hov;S.hov=null;o.meshes.forEach(applyEm)}});
-function setLabels(on){S.labels=on;$('#bLab').classList.toggle('on',on);$('#plq').style.display=on?'':'none';$('#lines').style.display=on?'':'none';if(fitInfo)goView(viewDir);if(on)setTimeout(()=>layoutPlacards(true),50)}
+function setLabels(on){S.labels=on;mechSum();$('#bLab').classList.toggle('on',on);$('#plq').style.display=on?'':'none';$('#lines').style.display=on?'':'none';if(fitInfo)goView(viewDir);if(on)setTimeout(()=>layoutPlacards(true),50)}
 
 /* ---------- selection ---------- */
 function select(id,{fly=false,fromTour=false}={}){const p=id?partOf(id):null;const old=S.sel;S.sel=p;
@@ -255,9 +255,9 @@ cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||down||!S.M)ret
 cv.addEventListener('pointerleave',()=>{$('#hover').style.display='none';if(S.hov){const o=S.hov;S.hov=null;o.meshes.forEach(applyEm)}});
 
 /* ---------- mechanism panel ---------- */
-function setExVal(v,quiet){S.exVal=Math.round(v);const s=$('#sExp');s.value=S.exVal;s.style.setProperty('--p',S.exVal+'%');$('#vExp').textContent=S.exVal+'%';dirty=shadowDirty=true;if(!quiet){clearTimeout(relayT);relayT=setTimeout(layoutPlacards,400)}}
+function setExVal(v,quiet){S.exVal=Math.round(v);const s=$('#sExp');s.value=S.exVal;s.style.setProperty('--p',S.exVal+'%');$('#vExp').textContent=S.exVal+'%';mechSum();dirty=shadowDirty=true;if(!quiet){clearTimeout(relayT);relayT=setTimeout(layoutPlacards,400)}}
 $('#sExp').addEventListener('input',e=>{setExVal(+e.target.value);lastIn=performance.now()});
-$('#bXray').onclick=()=>{S.xray=!S.xray;$('#bXray').classList.toggle('on',S.xray);applyXray();toast(S.xray?'X-ray view':'Solid view')};
+$('#bXray').onclick=()=>{S.xray=!S.xray;$('#bXray').classList.toggle('on',S.xray);applyXray();mechSum();toast(S.xray?'X-ray view':'Solid view')};
 $('#bRot').onclick=()=>{S.userRot=!S.userRot;$('#bRot').classList.toggle('on',S.userRot);toast(S.userRot?'Turntable on':'Turntable off')};
 $('#bLab').onclick=()=>setLabels(!S.labels);
 $('#bShow').onclick=()=>{S.hidden.clear();S.iso=null;applyVis();renderTour();toast('All parts on display')};
@@ -267,6 +267,7 @@ function renderMech(){const d=S.dev;if(!d)return;$('#cdots').innerHTML=[1,2,3,4,
  $('#pnote').textContent=`${seen} of ${S.M.parts.length} placards read here · ${done} of ${DEVICES.length} exhibits complete`;
  $('#bFav').textContent=S.fav.has(d.id)?'★ Saved':'☆ Save';$('#bFav').classList.toggle('on',S.fav.has(d.id));
  $('#bXray').classList.toggle('on',S.xray);setExVal(S.exVal,true)}
+function mechSum(){$('#mechSum').textContent=`${S.exVal}% apart${S.xray?' · X-ray':''}${S.labels?'':' · no labels'}`}
 $$('#stools [data-v]').forEach(b=>b.onclick=()=>{goView(VIEWS[b.dataset.v]);setTimeout(layoutPlacards,1050)});
 $('#bReset').onclick=()=>{if(S.sel)select(null);goView(VIEWS.iso);setTimeout(layoutPlacards,1050)};
 $('#bFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stageEl.requestFullscreen)stageEl.requestFullscreen().catch(()=>stageEl.classList.toggle('fs'));else stageEl.classList.toggle('fs')};
@@ -304,7 +305,8 @@ function renderTour(anim){const d=S.dev;if(!d)return;renderPills();const el=$('#
   <div class="sect"><span class="cap">ABOUT THIS MODEL</span><p><b style="font-weight:400;color:var(--cream)">${FID[d.fid]}.</b> ${FIDL[d.fid]}</p></div>
   <div class="sect"><span class="cap">RELATED EXHIBITS</span><div class="rel">${rel.map(r=>`<button data-open="${r.id}">${r.name}</button>`).join('')}</div></div>
   <div class="foot cap">TAP A PLACARD, OR BEGIN A TOUR ABOVE</div>`}
- el.innerHTML=h;el.classList.remove('in');if(anim){void el.offsetWidth;el.classList.add('in')}}
+ el.innerHTML=h;el.classList.remove('in');if(anim){void el.offsetWidth;el.classList.add('in')}
+ $('#tourSum').textContent=S.mode==='sim'?'Simulation running':S.sel?(S.mode==='parts'?'Tour · ':'')+S.sel.name:'Free roam'}
 $('#tour').addEventListener('click',e=>{const t=e.target;let n;
  if(n=t.closest('[data-m]')){setMode(n.dataset.m);return}
  if(n=t.closest('[data-open]')){openDevice(n.dataset.open);stageEl.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -385,7 +387,8 @@ const step=n=>{const list=filtered().length?filtered():DEVICES;let i=list.indexO
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;
  if(e.key==='/'&&tg!=='INPUT'){e.preventDefault();$('#q').focus();$('#q').scrollIntoView({behavior:'smooth',block:'center'});return}
  if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();lastIn=performance.now();
- if(k==='escape'&&S.sel){select(null);return}
+ if(k==='escape'){$('#keysPop').classList.remove('open');if(S.sel)select(null);return}
+ if(k==='c'){$('#tgCat').click();return}if(k==='m'){$('#tgMech').click();return}if(k==='g'){$('#tgGuide').click();return}if(k==='h'){toggleFocus();return}if(k==='?'){$('#keysPop').classList.toggle('open');return}
  if(k==='e'){setExVal(S.exVal>5?0:75);toast(S.exVal?'Disassembled':'Reassembled')}else if(k==='x')$('#bXray').click();else if(k==='l')$('#bLab').click();else if(k==='r')$('#bReset').click();else if(k==='f')$('#bFs').click();
  else if(k.length===1&&'1234'.includes(k))$$('#stools [data-v]')[+k-1].click();
  else if(k===' '&&(S.mode==='sim'||S.mode==='parts')&&tg!=='BUTTON'){e.preventDefault();if(S.mode==='sim')S.sim.play=!S.sim.play;else S.tour.play=!S.tour.play;renderTour()}
@@ -393,6 +396,26 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const tg
  else if((k==='arrowright'||k==='arrowleft')&&S.mode==='parts'){tourStep(k==='arrowright'?1:-1)}});
 document.addEventListener('fullscreenchange',()=>resize());
 
+
+/* ---------- collapsible menus (catalogue / mechanism / guide) ---------- */
+const UI=Object.assign({cat:true,mech:true,guide:true,mechMin:false,guideMin:false},store.get('ae.ui',{}));let focusPrev=null;
+function applyUI(){const c=$('#cat');c.classList.toggle('closed',!UI.cat);
+ $('#mech').classList.toggle('hide',!UI.mech);$('#tour').classList.toggle('hide',!UI.guide);
+ $('#mech').classList.toggle('closed',UI.mechMin);$('#tour').classList.toggle('closed',UI.guideMin);
+ $('#main').classList.toggle('nodock',!UI.mech&&!UI.guide);
+ $('#tgCat').classList.toggle('on',UI.cat);$('#tgMech').classList.toggle('on',UI.mech);$('#tgGuide').classList.toggle('on',UI.guide);
+ $('#tgFocus').classList.toggle('on',!!focusPrev);
+ $('#catChev').title=UI.cat?'Minimize the catalogue (C)':'Expand the catalogue (C)';
+ store.set('ae.ui',UI);dirty=true}
+const toggleUI=(k,label)=>{UI[k]=!UI[k];if(k==='mech'&&UI.mech)UI.mechMin=false;if(k==='guide'&&UI.guide)UI.guideMin=false;focusPrev=null;applyUI();toast(label+(UI[k]?' shown':' hidden'))};
+function toggleFocus(){if(focusPrev){Object.assign(UI,focusPrev);focusPrev=null;applyUI();toast('Menus restored')}
+ else{focusPrev={cat:UI.cat,mech:UI.mech,guide:UI.guide};Object.assign(UI,{cat:false,mech:false,guide:false});applyUI();focusPrev=focusPrev;$('#tgFocus').classList.add('on');toast('Focus mode · press H to restore')}}
+$('#tgCat').onclick=()=>{UI.cat=!UI.cat;focusPrev=null;applyUI()};$('#catChev').onclick=$('#tgCat').onclick;
+$('#tgMech').onclick=()=>toggleUI('mech','Mechanism');$('#tgGuide').onclick=()=>toggleUI('guide','Guide');$('#tgFocus').onclick=toggleFocus;
+$$('.chd').forEach(h=>h.onclick=()=>{const k=h.dataset.card==='mech'?'mechMin':'guideMin';UI[k]=!UI[k];applyUI()});
+$('#miniPrev').onclick=()=>step(-1);$('#miniNext').onclick=()=>step(1);
+$('#keysBtn').onclick=e=>{e.stopPropagation();$('#keysPop').classList.toggle('open')};document.addEventListener('click',e=>{if(!e.target.closest('#keysPop'))$('#keysPop').classList.remove('open')});
+applyUI();
 /* ---------- boot ---------- */
 renderVisited();renderRooms();renderStrip();resize();frame();
 addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(byId(id)&&(!S.dev||S.dev.id!==id))openDevice(id)});
