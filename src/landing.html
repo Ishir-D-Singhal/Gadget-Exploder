@@ -227,7 +227,7 @@ footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
  <a class="brand" href="#top"><svg class="logo"><use href="#logo"/></svg>Engineering Museum</a>
  <div class="links"><a href="#how">How it works</a><a href="#inside">Inside every part</a><a href="#collection">The collection</a><a href="#discover">Discoveries</a></div>
  <div class="sp"></div>
- <a class="btn pri sm" href="index.html">Enter the museum <span class="ar">→</span></a>
+ <a class="btn pri sm" href="museum.html">Enter the museum <span class="ar">→</span></a>
 </div></nav>
 
 <main id="top">
@@ -237,7 +237,7 @@ footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
     <span class="eyebrow rv"><i>3D</i><span id="eyebrowTx">AN INTERACTIVE MUSEUM OF MACHINES</span></span>
     <h1 class="rv d1">Take machines apart.<br><span class="u">No screwdriver<svg viewBox="0 0 400 30" preserveAspectRatio="none"><path d="M4 20 C 90 6, 200 4, 396 14"/></svg></span> needed.</h1>
     <p class="lede rv d2">Spin a jet engine in your hand. Pull a smartphone apart layer by layer. Switch on a motor and watch the field chase its magnets. <b id="ledeN">Twenty-one</b> machines, every part explained.</p>
-    <div class="ctas rv d3"><a class="btn pri" href="index.html">Enter the museum <span class="ar">→</span></a><a class="btn sec" href="#collection">Browse the collection</a></div>
+    <div class="ctas rv d3"><a class="btn pri" href="museum.html">Enter the museum <span class="ar">→</span></a><a class="btn sec" href="#collection">Browse the collection</a></div>
     <div class="trust rv d3"><span>Free</span><span>Runs in your browser</span><span>Nothing to install</span></div>
    </div>
    <div class="show card rv d2">
@@ -251,7 +251,7 @@ footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
      <div class="dname"><b id="hName">Loading…</b><span id="hSub"></span></div>
      <div class="fallback" id="fb">The live 3D preview needs WebGL and an internet connection for its 3D library.<br>The museum itself works the same way.</div>
     </div>
-    <div class="sfoot"><div class="dots" id="dots"></div><div class="prog"><b id="hprog"></b></div><a class="btn sec sm" id="hOpen" href="index.html">Open this exhibit <span class="ar">→</span></a></div>
+    <div class="sfoot"><div class="dots" id="dots"></div><div class="prog"><b id="hprog"></b></div><a class="btn sec sm" id="hOpen" href="museum.html">Open this exhibit <span class="ar">→</span></a></div>
    </div>
   </header>
 
@@ -326,7 +326,7 @@ footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
   <div class="cta rv">
    <div><h2>Your first exhibit is on the bench.</h2><p>Open the museum and grab whatever catches your eye. It's free and needs no sign-up.</p>
     <div class="keys"><span><b>[</b><b>]</b>next exhibit</span><span><b>H</b>focus mode</span><span><b>?</b>all shortcuts</span></div></div>
-   <div class="rt"><a class="btn pri" href="index.html">Enter the museum <span class="ar">→</span></a></div>
+   <div class="rt"><a class="btn pri" href="museum.html">Enter the museum <span class="ar">→</span></a></div>
   </div>
  </div></section>
 </main>
@@ -374,7 +374,7 @@ requestAnimationFrame(scopeLoop);
 /* collection */
 let room='all';
 $('#rooms').innerHTML=[['all','All rooms'],...ROOMS.map(k=>[k,CATS[k]])].map(([k,v])=>`<button data-r="${k}" class="${k==='all'?'on':''}">${v}</button>`).join('');
-$('#grid').innerHTML=DEVICES.map(d=>`<a class="tile card" data-cat="${d.cat}" href="index.html#${d.id}"><div class="fr" data-th="${d.id}"><i></i></div>
+$('#grid').innerHTML=DEVICES.map(d=>`<a class="tile card" data-cat="${d.cat}" href="museum.html#${d.id}"><div class="fr" data-th="${d.id}"><i></i></div>
  <div class="rm">Room ${ROOMS.indexOf(d.cat)+1} · ${CATS[d.cat]}</div><h3>${d.name}</h3><p>${fs1(d.intro)}</p>
  <div class="mt">${[1,2,3,4,5].map(i=>`<i class="${i<=d.diff?'f':''}"></i>`).join('')}<span>${d.n} parts</span><span class="go">Open →</span></div></a>`).join('');
 $('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;room=b.dataset.r;$$('#rooms button').forEach(x=>x.classList.toggle('on',x===b));
@@ -415,7 +415,7 @@ function show(i){cur=(i+HERO.length)%HERO.length;const d=byId(HERO[cur]);stageEl
   fill.position.set(-R*2,R*.8,R*2);
   const room=ROOMS.indexOf(d.cat)+1;$('#hRoom').textContent=`ROOM ${room} · ${CATS[d.cat].toUpperCase()}`;$('#hName').textContent=d.name;$('#hSub').textContent=`${d.n} parts · ${d.specs[0][0]}: ${d.specs[0][1]}`;
   const ps=[...M.parts].sort((a,b)=>b.s.length-a.s.length);['#ch1','#ch2','#ch3'].forEach((s,k)=>$(s).textContent=(ps[k]||ps[0]).name);
-  $('#hOpen').href='index.html#'+d.id;$$('#dots button').forEach((b,k)=>b.classList.toggle('on',k===cur));
+  $('#hOpen').href='museum.html#'+d.id;$$('#dots button').forEach((b,k)=>b.classList.toggle('on',k===cur));
   tSince=0;stageEl.classList.remove('swap');
  },cur<0?0:380)}
 $('#dots').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){lastUser=performance.now();show(+b.dataset.i)}});

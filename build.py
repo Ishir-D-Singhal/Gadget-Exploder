@@ -1,6 +1,6 @@
 """Assemble src/ into self-contained pages.  Usage: python build.py
-   index.html   – the museum app
-   landing.html – the landing page (reuses the device data and the 3D model builder)"""
+   museum.html – the museum app
+   index.html  – the landing page (GitHub Pages opens this first; reuses the device data and the 3D model builder)"""
 from pathlib import Path
 from urllib.parse import quote
 here = Path(__file__).parent
@@ -13,11 +13,11 @@ app = r("app.js")
 
 out = (r("head.html").replace("<!--FAVICON-->", fav) + "<script>\n" + data
        + "\n</script>\n<script type=\"module\">\n" + app + "\n</script>\n</body>\n</html>\n")
-(here / "index.html").write_text(out, encoding="utf8")
-print(f"index.html written ({len(out):,} chars)")
+(here / "museum.html").write_text(out, encoding="utf8")
+print(f"museum.html written ({len(out):,} chars)")
 
 a, b = "/* ---------- materials & geometry ---------- */", "/* ---------- renderer / scene ---------- */"
 engine = app[app.index(a):app.index(b)]
 land = r("landing.html").replace("<!--FAVICON-->", fav).replace("/*DATA*/", data).replace("/*ENGINE*/", engine)
-(here / "landing.html").write_text(land, encoding="utf8")
-print(f"landing.html written ({len(land):,} chars)")
+(here / "index.html").write_text(land, encoding="utf8")
+print(f"index.html written ({len(land):,} chars)")
