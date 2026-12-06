@@ -14,6 +14,19 @@ const lathe=(pts,x,y,z,m,r)=>({k:'lathe',a:[pts],p:[x,y,z],m,r});
 const gear=(rad,n,w,x,y,z,m,r)=>({k:'gear',a:[rad,n,w],p:[x,y,z],m,r});
 const helix=(R,t,turns,h,x,y,z,m,r)=>({k:'helix',a:[R,t,turns,h],p:[x,y,z],m,r});
 const path=(pts,t,m)=>({k:'path',a:[pts,t],p:[0,0,0],m});
+/* bladed rotor: twisted, cambered airfoil blades around the local Y axis. o: pr/pt pitch at root/tip (deg), th thickness, cb camber, sw sweep (rad), ct tip-chord ratio */
+const rotor=(hub,tip,n,chord,x,y,z,m,r,o)=>({k:'rotor',a:[hub,tip,n,chord,o||{}],p:[x,y,z],m,r});
+/* flat bevelled plate around the local Y axis: outer/inner radius, thickness, o.holes=[{n,ring,r,off}] */
+const disc=(ro,ri,t,x,y,z,m,r,o)=>({k:'disc',a:[ro,ri,t,o||{}],p:[x,y,z],m,r});
+/* any 2D outline [[x,z],...] extruded along the local Y axis with bevelled edges */
+const prism=(pts,t,x,y,z,m,r,holes)=>({k:'prism',a:[pts,t,holes||[]],p:[x,y,z],m,r});   // holes: [x,z,r] circles or outlines
+/* round every corner of a 2D outline */
+const rpoly=(pts,rad,n=5)=>pts.flatMap((p,i)=>{const a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length],l1=Math.hypot(a[0]-p[0],a[1]-p[1]),l2=Math.hypot(b[0]-p[0],b[1]-p[1]),r=Math.min(rad,l1*.45,l2*.45);
+ const s=[p[0]+(a[0]-p[0])/l1*r,p[1]+(a[1]-p[1])/l1*r],e=[p[0]+(b[0]-p[0])/l2*r,p[1]+(b[1]-p[1])/l2*r];return[...Array(n+1)].map((_,k)=>{const t=k/n,u=1-t;return[u*u*s[0]+2*u*t*p[0]+t*t*e[0],u*u*s[1]+2*u*t*p[1]+t*t*e[1]]})});
+const rrect=(x0,x1,y0,y1,r)=>rpoly([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],r);
+/* tag shapes for a named sub-group of their part (e.g. a spinning rotor inside a fixed stator) */
+const sub=(g,arr)=>arr.map(s=>(s.g=g,s));
+const lobe=(rb,lift,n=56)=>[...Array(n)].map((_,i)=>{const a=i*TAU/n,c=Math.cos(a),q=rb+lift*Math.pow(Math.max(0,c),2.4);return[Math.sin(a)*q,c*q]});
 const P=(id,name,t,s,ex,o)=>Object.assign({id,name,t,s,ex:ex||[0,0,0],pv:[0,0,0]},o||{});
 const poly=pts=>{const L=[0];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))}const T=L[L.length-1];
  return u=>{const d=(((u%1)+1)%1)*T;let i=1;while(i<L.length-1&&L[i]<d)i++;const a=pts[i-1],b=pts[i],k=(d-L[i-1])/((L[i]-L[i-1])||1);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]}};
@@ -81,7 +94,7 @@ fx:F=>({vf:F.flow(poly([[0,0,3.4],[0,0,.1],[0,1.0,.1],[0,1.4,.1]]),30,0xffffff,.
 tick:(s,P,X,F)=>{const c=s.t%4;const up=c<1.8?0:c<2.2?sm((c-1.8)/.4):c<3.4?1:1-sm((c-3.4)/.6);P.mirror.a.rotation.x=-up*1.15;const sh=c>2.2&&c<3.0;P.shutter.a.position.y=sh?1.5:0;X.vf.obj.visible=up<.2;X.ex.obj.visible=sh;F.glow(P.sensor,0x35c8ff,sh?1.2:0);return c<1.8?'Viewfinder mode':c<2.2?'Mirror lifting':sh?'EXPOSURE':'Resetting'}}});
 
 /* ---------- 3 CPU & COOLER ---------- */
-const fan=(id,x,y,z,n,rad,col)=>[cyl(.32,.32,.22,x,y,z,'black'),...[...Array(n)].map((_,i)=>{const a=i*TAU/n;return box(rad*.8,.03,.3,x+cos(a)*rad*.55,y,z+sin(a)*rad*.55,col||'dark',[0,-a,.35])})];
+const fan=(id,x,y,z,n,rad,col)=>[cyl(.32,.32,.22,x,y,z,'black'),cyl(.2,.2,.24,x,y+.01,z,'dark'),rotor(.3,rad,n,rad*.5,x,y,z,col||'dark',0,{pr:30,pt:17,th:.05,cb:.07,sw:.5,ct:1.3})];
 dev({id:'cpu',name:'CPU & Heatsink',cat:'computing',diff:4,feat:1,fid:'simplified',
 intro:'A desktop processor package sits in a socket under a copper heatpipe tower and fan that carries away up to 250 W of heat.',
 purpose:'Execute program instructions and keep the silicon within safe temperatures.',
@@ -161,28 +174,106 @@ fx:F=>({}),
 tick:(s,P,X,F)=>{P.turret.a.rotation.y=sin(s.t*.5)*1.1;P.upper.a.rotation.z=sin(s.t*.7)*.55;P.fore.a.rotation.z=sin(s.t*.9+1)*.9;P.wrist.a.rotation.y=s.t*1.3;const o=.5+.5*sin(s.t*2);P.grip.vis.children[1].position.x=-.3-o*.2;P.grip.vis.children[2].position.x=.3+o*.2;return `J1 ${(sin(s.t*.5)*63|0)}° · J2 ${(sin(s.t*.7)*31|0)}° · J3 ${(sin(s.t*.9+1)*52|0)}°`}}});
 
 /* ---------- 6 QUADCOPTER ---------- */
-const motor=(id,x,z)=>P('m'+id,'Brushless motor '+id,['An outrunner BLDC motor.','Spins the propeller.','Electronic speed controllers energise the stator windings in sequence so permanent magnets on the rotor bell follow.','Copper, steel, neodymium.','Driven by an ESC; the prop mounts on the shaft.','Loss of thrust at one corner flips the craft.','Motors reach 20,000+ RPM.'],[cyl(.28,.28,.4,x,.15,z,'alu'),cyl(.1,.1,.2,x,.4,z,'dark')],[0,.9,0],{pv:[x,.15,z]});
-const propP=(id,x,z)=>P('p'+id,'Propeller '+id,['A twisted airfoil blade pair.','Converts rotation to thrust.','Each blade is an airfoil; angle of attack generates lift. Alternate propellers spin opposite ways to cancel torque.','Carbon-fibre-reinforced plastic.','Mounted on the motor shaft.','Imbalance causes vibration.','Tips can approach Mach 0.5.'],[box(2.0,.03,.22,x,.45,z,'black',[0,.3,0]),cyl(.12,.12,.06,x,.46,z,'steel')],[0,2.2,0],{pv:[x,.45,z]});
-dev({id:'drone',name:'Quadcopter Drone',cat:'robotics',diff:3,fid:'simplified',
-intro:'A multirotor that flies by varying the speed of four propellers, stabilised hundreds of times per second by a flight controller.',
+/* layout: X-frame, nose toward +z. Motor i sits at (sx*DS, sz*DS); everything is placed in absolute coordinates. */
+const DS=1.84,DD=DS*Math.SQRT2,DQ=[[1,1],[-1,1],[1,-1],[-1,-1]];
+const dW=(sx,sz,u,v=0)=>[(sx*u-sz*v)/Math.SQRT2,(sz*u+sx*v)/Math.SQRT2];        // point u along an arm, v across it
+const dAng=(sx,sz)=>Math.atan2(-sz,sx);                                          // rotation.y that aims local +x along that arm
+const dLoc=(th,lx,ly)=>[lx*cos(th)-ly*sin(th),lx*sin(th)+ly*cos(th)];          // prism-local [x,y] -> world [x,z] offset
+const dPlate=rpoly([[-.62,-1.02],[.62,-1.02],[.76,-.55],[.76,.55],[.62,1.02],[-.62,1.02],[-.76,.55],[-.76,-.55]],.14);
+const dStand=[[.52,.86],[-.52,.86],[.52,-.86],[-.52,-.86],[.66,0],[-.66,0]];
+const dArm=(i,sx,sz)=>{const th=dAng(sx,sz),x=sx*DS,z=sz*DS,L=DD-.2,a0=Math.asin(.13/.32),pad=[];
+ for(let k=0;k<=32;k++){const a=-(PI-a0)+k*2*(PI-a0)/32;pad.push([cos(a)*.32,sin(a)*.32])}
+ const holes=[[0,0,.075],...[0,1,2,3].map(k=>[cos(PI/4+k*H)*.19,sin(PI/4+k*H)*.19,.026]),rrect(-L+.5,-.8,-.045,.045,.045),rrect(-.72,-.5,-.04,.04,.035)];
+ const s=[prism([[-L,-.19],[-.5,-.13],...pad,[-.5,.13],[-L,.19]],.12,x,0,z,'carbon',[0,th,0],holes)];
+ for(const u of[1.12,1.74]){const [px,pz]=dW(sx,sz,u),[bx,bz]=dW(sx,sz,u,.19);s.push(box(.04,.17,.33,px,.015,pz,'black',[0,th,0]),box(.06,.06,.05,bx,.03,bz,'black',[0,th,0]))}
+ const [lx,lz]=dW(sx,sz,DD-.64);s.push(box(.32,.022,.07,lx,-.072,lz,sz>0?'ledW':'ledR',[0,th,0]),box(.36,.012,.1,lx,-.064,lz,'black',[0,th,0]));
+ for(let k=0;k<4;k++){const [ox,oz]=dLoc(th,cos(PI/4+k*H)*.19,-sin(PI/4+k*H)*.19);s.push(cyl(.04,.04,.028,x+ox,-.074,z+oz,'steel',0,6))}
+ const cols=['#c8362b','#262a33','#d9a522'];
+ for(let w=0;w<3;w++){const v=(w-1)*.05,q=(u,y)=>{const [px,pz]=dW(sx,sz,u,v);return[px,y,pz]};
+  s.push(path([q(.5,.29),q(.62,.2),q(.86,.09),q(1.4,.082),q(DD-.5,.082),q(DD-.36,.12),q(DD-.3,.15)],.02,cols[w]))}
+ return P('arm'+i,'Arm '+i,['A single carbon-fibre arm, CNC-cut from 3 mm plate, ending in a round motor pad.','Holds a motor out at the corner and carries thrust loads back into the frame.','The arm works as a short cantilever: thrust bends it upward, so its stiffness decides the vibration frequency the flight controller must filter out. The pad’s four holes match the motor’s bolt pattern; the centre hole clears the motor’s circlip.','Woven carbon-fibre / epoxy laminate; nylon zip ties; silicone wires; LED strip.','Clamped between the bottom and clamp plates; the motor bolts to the pad; motor phase wires run along the top to the ESC.','A cracked arm flexes and resonates, which the gyro sees as noise — the drone oscillates or flips.','Front LEDs are white and rear LEDs red so the pilot can tell which way the drone faces at a distance.'],
+  s,[sx*.75,0,sz*.75],{mg:1,pv:[x,0,z]})};
+const dMotor=(i,sx,sz)=>{const x=sx*DS,z=sz*DS,s=[disc(.29,.045,.06,x,.09,z,'anod',0,{holes:[{n:4,ring:.19,r:.026,off:.5},{n:4,ring:.12,r:.028}]}),cyl(.1,.1,.26,x,.27,z,'steel'),cyl(.05,.05,.04,x,.42,z,'silver')];
+ for(let k=0;k<12;k++){const a=k*TAU/12,c=cos(a),n=sin(a);s.push(box(.11,.24,.045,x+c*.155,.27,z+n*.155,'steel',[0,-a,0]),box(.024,.24,.1,x+c*.212,.27,z+n*.212,'steel',[0,-a,0]),box(.08,.17,.07,x+c*.158,.27,z+n*.158,'copper',[0,-a,0]))}
+ const r=[tube(.3,.3,.3,x,.28,z,'anod'),disc(.3,.05,.04,x,.45,z,'anod',0,{holes:[{n:6,ring:.19,r:.06}]}),tor(.3,.012,x,.135,z,'dark',[H,0,0]),cyl(.035,.035,.24,x,.55,z,'steel'),cyl(.055,.055,.06,x,.49,z,'steel',0,10)];
+ for(let k=0;k<14;k++){const a=k*TAU/14;r.push(box(.028,.26,.1,x+cos(a)*.27,.28,z+sin(a)*.27,'silver',[0,-a,0]))}
+ return P('m'+i,'Motor '+i,['A 2207-size outrunner brushless motor: a fixed 12-slot stator inside a spinning bell lined with 14 magnets.','Turns the propeller at up to ~30,000 RPM.','The ESC energises the three coil phases in sequence, building a rotating magnetic field; the bell’s magnets chase it. With 12 slots and 14 poles, the bell turns once every 7 electrical cycles, which gives smooth, high torque.','Laminated silicon-steel stator, enamelled copper windings, N52 neodymium magnets, 7075 aluminium bell, steel shaft on ball bearings.','Bolts to the arm pad; its three phase wires go to the ESC; the propeller clamps onto the threaded shaft.','A shorted winding or worn bearing makes the motor hot and rough; the flight controller then cannot hold that corner up.','Spin the bell by hand and you feel 14 soft “cogs” — the magnets snapping to each stator tooth.'],
+  [...s,...sub('rot',r)],[sx*.75,.9,sz*.75],{mg:1,pv:[x,.1,z]})};
+const dProp=(i,sx,sz)=>{const x=sx*DS,z=sz*DS,d=(i==1||i==4)?1:-1,c=sz>0?'propO':'black';
+ return P('p'+i,'Propeller '+i,['A 5-inch, three-blade propeller, '+(d>0?'clockwise':'counter-clockwise')+' (seen from above).','Turns motor torque into thrust.','Each blade is a twisted airfoil: steep near the hub, flatter at the tip, so every section meets the air at a similar angle. Diagonal props spin the same way, so their reaction torques cancel; speeding up one diagonal pair yaws the drone.','Glass-fibre-filled polycarbonate; steel nyloc prop nut.','Clamped onto the motor shaft by the nut; orange props mark the front.','A chipped blade unbalances the rotor — vibration ruins video and gyro data.','Blade tips reach roughly 250 m/s, about three-quarters of the speed of sound.'],
+  [rotor(.1,1.05,3,.27,x,.57,z,c,0,{pr:32*d,pt:12*d,th:.08,cb:.06,sw:.35*d,ct:.55}),cyl(.13,.13,.1,x,.57,z,c),cyl(.075,.075,.07,x,.66,z,'anod',0,6),sph(.05,x,.7,z,'anod')],[sx*.75,1.9,sz*.75],{mg:1,pv:[x,.57,z]})};
+
+const dFrame=()=>{const st=[[.3,.3],[-.3,.3],[.3,-.3],[-.3,-.3]],s=[
+ prism(dPlate,.06,0,-.1,0,'carbon',0,[...st.map(q=>[q[0],q[1],.03]),rrect(-.34,.34,.5,.84,.1),rrect(-.34,.34,-.84,-.5,.1),rrect(-.5,-.36,-.3,.3,.06),rrect(.36,.5,-.3,.3,.06)]),
+ prism(dPlate,.06,0,.1,0,'carbon',0,[...st.map(q=>[q[0],q[1],.03]),rrect(-.18,.18,-.18,.18,.06),rrect(-.3,.3,.55,.82,.08),rrect(-.3,.3,-.82,-.55,.08)])];
+ for(const [x,z] of dStand)s.push(cyl(.045,.045,.62,x,.44,z,'anod',0,6),cyl(.055,.055,.03,x,-.145,z,'dark'));
+ for(const [x,z] of st)s.push(cyl(.024,.024,.62,x,.43,z,'steel'),cyl(.05,.05,.03,x,-.145,z,'dark'),cyl(.048,.048,.04,x,.3,z,'white',0,6),cyl(.048,.048,.04,x,.665,z,'white',0,6));
+ return P('frame','Frame plates & standoffs',['The core of the frame: a bottom plate and a clamp plate sandwich the four arms, with orange aluminium standoffs holding the top plate above.','Gives the drone a rigid backbone and an enclosed bay for the electronics.','Clamping the arms between two plates spreads crash loads over a large area. The hexagonal standoffs set the bay height; four steel bolts with nylon nuts form the 30.5 mm “stack” that holds the ESC, flight controller and video transmitter.','Carbon-fibre plate, 7075 aluminium standoffs, M3 steel bolts, nylon nuts.','Arms, legs, gimbal and the stack all mount to it.','Loose bolts let the arms shift and the stack vibrate, which shows up as jitter in flight.','Lightening holes remove weight where the plate carries little load — every gram saved is flight time.'],s,[0,0,0],{mg:1})};
+const dTop=()=>{const s=[prism(dPlate,.05,0,.78,0,'carbon',0,[rrect(.4,.48,-.16,.06,.035),rrect(-.48,-.4,-.16,.06,.035),rrect(-.25,.25,-.75,-.45,.08)]),box(.66,.022,1.3,0,.815,.05,'rubber')];
+ for(const [x,z] of dStand)s.push(cyl(.055,.055,.03,x,.82,z,'dark'));
+ return P('top','Top plate',['The lid of the frame, with a grippy rubber pad and two slots for the battery strap.','Closes the electronics bay and carries the battery.','The battery’s mass sits close to the centre of thrust, so the drone responds equally in pitch and roll. Slots let the strap wrap under the plate.','Carbon-fibre plate, silicone rubber pad.','Bolts onto the six standoffs; the GPS mast and battery mount on top.','A missing pad lets the battery slide in a crash and yank its leads.','Top-mounted batteries make the drone more agile; bottom-mounted ones make it more stable.'],s,[0,2.6,0],{mg:1,pv:[0,.78,0]})};
+const dESC=()=>{const s=[box(.8,.04,.8,0,.25,0,'pcb')];
+ for(const [sx,sz] of DQ){for(let a=0;a<3;a++)for(let b=0;b<2;b++)s.push(box(.08,.03,.06,sx*(.1+a*.09),.285,sz*(.1+b*.085),'black'));
+  s.push(box(.07,.016,.07,sx*.07,.278,sz*.3,'dark'));for(let w=0;w<3;w++){const [px,pz]=dW(sx,sz,.5,(w-1)*.05);s.push(box(.045,.01,.045,px,.275,pz,'gold'))}
+  for(let k=0;k<3;k++)s.push(box(.03,.02,.018,sx*(.3-k*.04),.28,sz*.02+sz*.01,'#c7b08a'))}
+ s.push(box(.12,.012,.08,.09,.276,-.34,'gold'),box(.12,.012,.08,-.09,.276,-.34,'gold'),
+  cyl(.085,.085,.34,0,.25,-.66,'#24427e',[0,0,H]),cyl(.08,.08,.012,.172,.25,-.66,'silver',[0,0,H]),
+  path([[.06,.25,-.6],[.07,.27,-.45],[.09,.285,-.36]],.008,'silver'),path([[-.06,.25,-.6],[-.07,.27,-.45],[-.09,.285,-.36]],.008,'silver'),
+  path([[.09,.29,-.34],[.09,.36,-.62],[.07,.45,-.95],[.04,.5,-1.12]],.038,'#c8362b'),path([[-.09,.29,-.34],[-.09,.36,-.62],[-.07,.45,-.95],[-.04,.5,-1.12]],.038,'#22252b'),
+  box(.17,.085,.16,0,.5,-1.2,'yellow'));
+ return P('esc','4-in-1 ESC',['Four electronic speed controllers on one board: 24 power MOSFETs, four driver chips and a large low-ESR capacitor.','Turns the battery’s DC into three-phase AC for each motor, at whatever speed the flight controller asks for.','For each motor, six MOSFETs form three half-bridges. Switching them tens of thousands of times a second, with the duty cycle varied, synthesises the rotating field; the firmware reads back-EMF to know where the bell is. The capacitor soaks up voltage spikes from all that switching.','FR-4 board with 2 oz copper; silicon MOSFETs; aluminium electrolytic capacitor; silicone-insulated 12 AWG power leads; XT60 connector.','Power arrives from the battery through the XT60; the flight controller sends speed commands over a digital protocol (DShot); 12 phase wires run out to the motors.','A blown MOSFET usually kills one motor mid-air — and can short the battery.','Each motor channel can switch over 40 A, thousands of times per second, on a board 30 mm square.'],s,[0,.7,0],{mg:1,pv:[0,.25,0]})};
+const dFC=()=>{const s=[box(.72,.035,.72,0,.45,0,'pcb'),box(.2,.03,.2,0,.483,0,'black'),box(.19,.008,.02,0,.47,.11,'gold'),box(.19,.008,.02,0,.47,-.11,'gold'),box(.02,.008,.19,.11,.47,0,'gold'),box(.02,.008,.19,-.11,.47,0,'gold'),
+ box(.055,.02,.055,.16,.477,.13,'dark'),box(.05,.02,.05,-.16,.477,.13,'silver'),box(.08,.02,.06,-.14,.477,-.16,'black'),box(.03,.015,.02,.25,.475,-.24,'cyan'),box(.03,.015,.02,.2,.475,-.24,'ledR'),
+ box(.07,.035,.1,.32,.486,.02,'steel'),box(.12,.04,.04,-.18,.49,.31,'white'),box(.12,.04,.04,.06,.49,.31,'white'),box(.04,.04,.12,-.31,.49,-.05,'white'),box(.03,.02,.03,.22,.477,.24,'steel')];
+ for(const [sx,sz] of DQ)s.push(tor(.042,.018,sx*.3,.47,sz*.3,'orange',[H,0,0]));
+ for(let k=0;k<7;k++){s.push(box(.035,.006,.025,-.24+k*.08,.47,-.33,'gold'),box(.025,.006,.035,.33,.47,-.24+k*.07,'gold'))}
+ return P('fc','Flight controller',['The drone’s brain: a 32-bit microcontroller, a six-axis IMU (gyro and accelerometer), a barometer and flash memory for logs.','Keeps the drone level and turns stick commands into four motor speeds.','About 8,000 times a second the gyro reports rotation rates; filters strip motor noise, and PID loops compare actual and desired rates and output corrections. A mixer splits roll, pitch, yaw and throttle into individual motor commands.','FR-4 board, ARM Cortex-M7 MCU, MEMS IMU, silicone soft-mount grommets.','Sits on orange silicone grommets on the stack; reads the radio receiver, GPS and barometer; commands the ESC; sends telemetry to the video transmitter.','If the gyro fails or the board loosens, the loop chases noise and the drone shakes violently or flips on take-off.','The soft-mount grommets are tuned to stop motor vibration from reaching the gyro.'],s,[0,1.35,0],{mg:1,pv:[0,.45,0]})};
+const dVTX=()=>{const s=[box(.6,.03,.6,0,.62,0,'pcb'),box(.4,.05,.28,0,.66,.12,'silver'),box(.42,.025,.22,0,.648,-.16,'alu'),box(.18,.03,.12,-.2,.65,.31,'pcb'),box(.05,.02,.05,-.2,.672,.31,'black'),cyl(.02,.02,.03,.22,.65,-.27,'gold')];
+ for(let k=0;k<8;k++)s.push(box(.018,.07,.2,-.18+k*.0514,.69,-.16,'alu'));
+ for(const sx of[1,-1]){const b=[sx*.3,.72,-1.03],dv=[0,.6,-.8],at=t=>[b[0],b[1]+dv[1]*t,b[2]+dv[2]*t];
+  s.push(cyl(.05,.05,.06,...b,'anod',[-.927,0,0],6),cyl(.028,.034,.5,...at(.28),'black',[-.927,0,0]),cyl(.06,.06,.2,...at(.62),'red',[-.927,0,0]),sph(.06,...at(.72),'red'),
+   path([[.22,.66,-.27],[sx*.25,.68,-.6],[sx*.3,.7,-.9],b],.014,'#22252b'))}
+ s.push(path([[-.2,.66,.24],[-.35,.5,-.1],[-.62,.2,-.55],[-.95,.085,-.88],[-1.08,.082,-1.02]],.012,'#22252b'),path([[-1.08,.082,-1.02],[-1.32,.082,-1.27]],.022,'white'),
+  path([[-.18,.66,.24],[.1,.5,-.2],[.62,.2,-.55],[.95,.085,-.88],[1.08,.082,-1.02]],.012,'#22252b'),path([[1.08,.082,-1.02],[1.32,.082,-1.27]],.022,'white'));
+ return P('vtx','Video transmitter & receiver',['A 5.8 GHz video transmitter with a finned heatsink and two antennas, plus a small 2.4 GHz radio receiver with its own antennas.','Sends live camera video to the pilot’s goggles and receives the pilot’s stick commands.','The VTX modulates the FPV camera signal onto a 5.8 GHz carrier at up to about 1 W; the shield can blocks interference, the fins shed heat. The receiver decodes the control link (hundreds of packets per second) and passes stick values to the flight controller.','RF ICs under a tinned-steel shield, aluminium heatsink, coax cables, PTFE-insulated dipole antennas.','Takes video from the FPV camera and telemetry from the flight controller; the receiver talks to the flight controller over a serial port; antennas point back and away from the carbon, which blocks radio.','Powering a VTX without an antenna can burn out its output stage within seconds.','The two receiver antennas sit at right angles to each other so at least one always “sees” the transmitter whatever the drone’s attitude.'],s,[0,2.0,0],{mg:1,pv:[0,.62,0]})};
+const dCam=()=>{const c=[0,.45,.95],d=[0,sin(.4),cos(.4)],q=t=>[c[0],c[1]+d[1]*t,c[2]+d[2]*t],rl=[H-.4,0,0];
+ return P('fpvcam','FPV camera',['A tiny low-latency camera tilted up 23°, held between two orange side plates.','Gives the pilot a live, first-person view.','A CMOS sensor reads out every frame line by line and sends analogue or digital video to the VTX with only a few milliseconds of delay — far less than a recording camera.','Aluminium housing, glass lens elements, CMOS sensor.','Bolted into the frame nose; the VTX transmits its picture.','A cracked lens or loose plate leaves the pilot flying blind.','The upward tilt means that when the drone pitches forward to fly fast, the view looks straight ahead.'],
+  [box(.36,.36,.3,...c,'black',[-.4,0,0]),cyl(.13,.13,.18,...q(.22),'black',rl),cyl(.137,.137,.045,...q(.31),'anod',rl),cyl(.1,.1,.012,...q(.335),'lens',rl),
+   box(.03,.42,.38,.21,.45,.95,'anod'),box(.03,.42,.38,-.21,.45,.95,'anod'),cyl(.035,.035,.02,.232,.45,.95,'steel',[0,0,H]),cyl(.035,.035,.02,-.232,.45,.95,'steel',[0,0,H])],[0,.6,1.4],{mg:1,pv:[0,.45,.95]})};
+const dGPS=()=>{const x=.34,z=-.92,dome=[];for(let k=0;k<=12;k++){const a=k/12*H;dome.push([.27*cos(a)+.0001,.03+.12*sin(a)])}
+ return P('gps','GPS & compass',['A GNSS receiver with a ceramic patch antenna and a magnetic compass, raised on a folding mast.','Tells the drone where it is and which way it faces, enabling position hold and return-to-home.','The patch antenna picks up signals from many satellites; timing differences give position to about a metre. The compass is mounted high to keep it away from the magnetic fields of the power wiring.','Ceramic patch antenna, GNSS chip, magnetometer, ABS dome, aluminium mast clamp.','Talks to the flight controller over a serial link and I²C.','Magnetic interference makes the drone “toilet-bowl” in growing circles when holding position.','The arrow on the dome must point forward — the compass assumes it.'],
+  [box(.12,.06,.12,x,.835,z,'anod'),cyl(.04,.04,.12,x,1.0,z,'anod',[0,0,H]),cyl(.024,.024,.58,x,1.14,z,'black'),cyl(.26,.27,.04,x,1.43,z,'white'),lathe([[0,.03],...dome,[0,.15]].slice(1),x,1.43,z,'white'),box(.14,.004,.14,x,1.585,z,'#d9c9a3'),
+   prism([[0,-.1],[.07,0],[.028,0],[.028,.08],[-.028,.08],[-.028,0],[-.07,0]],.012,x,1.59,z+.02,'anod')],[.5,3.0,-1.0],{mg:1,pv:[x,.83,z]})};
+const dBatt=()=>{const s=[box(.9,.44,1.7,0,1.04,.05,'lipo'),box(.94,.02,.2,0,1.272,.05,'rubber'),box(.02,.46,.2,.462,1.04,.05,'rubber'),box(.02,.46,.2,-.462,1.04,.05,'rubber'),box(.2,.03,.24,0,1.29,.05,'anod'),
+ path([[.08,1.0,-.8],[.08,.95,-.98],[.06,.7,-1.25],[.04,.5,-1.36]],.038,'#c8362b'),path([[-.08,1.0,-.8],[-.08,.95,-.98],[-.06,.7,-1.25],[-.04,.5,-1.36]],.038,'#22252b'),box(.17,.085,.14,0,.5,-1.35,'yellow'),box(.1,.03,.05,0,.56,-1.35,'yellow')];
+ const bc=['#c8362b','#22252b','#22252b','#22252b','#22252b','#22252b','#22252b'];
+ for(let k=0;k<7;k++){const o=k*.018;s.push(path([[-.2-o,1.1,-.8],[-.24-o,1.08,-.93],[-.5-o,.9,-.88],[-.6+o*.5-.05,.84,-.7]],.008,bc[k]))}
+ s.push(box(.16,.05,.06,-.62,.84,-.64,'white'));
+ return P('battery','LiPo battery',['A six-cell (6S) lithium-polymer pack, held by a strap with an orange buckle.','Stores the energy for flight: about 40 Wh, enough for 4–8 minutes of hard flying.','Six cells in series give 22.2 V nominal. LiPo chemistry delivers huge currents — over 100 A in bursts — because the thin pouch cells have very low internal resistance. The thin balance lead lets the charger fill every cell to the same voltage.','Lithium-cobalt-oxide cathode, graphite anode, polymer gel electrolyte in aluminium-laminate pouches; silicone leads, XT60 connector.','Plugs into the ESC through the XT60; strapped to the top plate over the rubber pad.','A punctured or over-discharged cell swells and can catch fire; one weak cell sags the whole pack.','The pack is a third of the drone’s weight — its position decides the centre of gravity.'],s,[0,3.4,0],{mg:1,pv:[0,1.04,.05]})};
+const dGimbal=()=>{const s=[box(.62,.03,.42,0,-.15,.6,'carbon'),box(.62,.03,.42,0,-.31,.6,'dark'),cyl(.15,.15,.12,0,-.39,.6,'dark'),tor(.15,.008,0,-.335,.6,'anod',[H,0,0]),
+ box(.7,.06,.09,0,-.48,.6,'dark'),box(.06,.42,.09,.33,-.67,.6,'dark'),box(.06,.42,.09,-.33,-.67,.6,'dark'),cyl(.1,.1,.08,.28,-.82,.6,'dark',[0,0,H]),cyl(.1,.1,.08,-.28,-.82,.6,'dark',[0,0,H]),
+ tor(.1,.008,.32,-.82,.6,'anod',[0,H,0]),tor(.1,.008,-.32,-.82,.6,'anod',[0,H,0])];
+ for(const [sx,sz] of DQ)s.push(sph(.065,sx*.24,-.23,.6+sz*.14,'orange'));
+ return P('gimbal','Camera gimbal',['A motorised two-axis gimbal hung from orange rubber dampers.','Holds the recording camera level and steady while the drone tilts and vibrates.','Its own IMU measures the camera’s angle; small brushless motors push back against every tilt, hundreds of times a second. The rubber balls absorb high-frequency vibration the motors could not cancel.','Aluminium yoke, gimbal brushless motors with hollow shafts, silicone dampers.','Mounted under the frame nose; the camera hangs between its pitch motors.','A blocked or overheated gimbal motor leaves the horizon tilting and footage wobbling.','Gimbal motors are wound for torque rather than speed — they never turn more than a few degrees.'],s,[0,-.35,1.3],{mg:1,pv:[0,-.13,.6]})};
+const dCamera=()=>{const r=[H,0,0],s=[box(.46,.3,.34,0,-.82,.6,'dark'),cyl(.13,.14,.12,0,-.82,.83,'black',r),cyl(.148,.148,.05,0,-.82,.81,'rubber',r),cyl(.136,.136,.03,0,-.82,.9,'alu',r),cyl(.105,.105,.012,0,-.82,.912,'lens',r),box(.03,.015,.02,.18,-.665,.7,'ledR')];
+ for(let k=0;k<5;k++)s.push(box(.015,.24,.05,-.16+k*.08,-.82,.41,'alu'));
+ return P('camera','Recording camera',['A 4K camera with a wide-angle lens, carried by the gimbal.','Records the stable, high-quality footage the drone is flown for.','Light passes through the lens elements onto a CMOS sensor; an image processor compresses video to the memory card. Because the gimbal holds it steady, slow shutter speeds stay sharp.','Magnesium-alloy body, glass lens elements with anti-reflection coating, rubber focus grip, aluminium heatsink fins.','Hangs between the gimbal’s pitch motors; gets power and commands from the flight controller.','A smudged lens or loose ribbon cable ruins the shot even if the flight is perfect.','The rainbow sheen on the lens is the anti-reflection coating — layers a quarter of a wavelength thick.'],s,[0,-.25,.8],{mg:1,pv:[0,-.82,.6],par:'gimbal'})};
+const dLegs=()=>{const s=[];for(const [sx,sz] of DQ){const [X,Z]=dW(sx,sz,1.45),th=dAng(sx,sz);
+ s.push(box(.16,.06,.14,X,-.09,Z,'anod',[0,th,0]),path([[X,-.1,Z],[X*1.08,-.55,Z*1.08],[X*1.16,-1.0,Z*1.16]],.045,'black'),sph(.075,X*1.17,-1.04,Z*1.17,'rubber'))}
+ return P('legs','Landing legs',['Four splayed carbon tubes with rubber feet.','Keep the gimbal camera off the ground at take-off and landing.','Splaying the legs outward widens the footprint so the drone will not tip over on uneven ground; the tubes flex slightly to soak up a hard landing.','Pultruded carbon tube, aluminium clamps, rubber feet.','Clamped under the arms, between the frame and the motors.','A broken leg lets the camera hit the ground first.','Legs add drag and weight, which is why racing drones have none.'],s,[0,-.55,0],{mg:1,pv:[0,-.1,0]})};
+
+dev({id:'drone',name:'Quadcopter Drone',cat:'robotics',diff:3,fid:'proportioned',
+intro:'A camera quadcopter built like a real one: carbon X-frame, four outrunner motors, a stacked flight controller and ESC, GPS, video link, LiPo battery and a stabilised camera gimbal.',
 purpose:'Aerial platform for imaging, inspection and delivery.',
-how:'Four motors with props generate thrust. Changing relative speeds produces roll, pitch and yaw; the flight controller fuses IMU data and runs PID loops at 1–8 kHz to keep the craft stable.',
-specs:[['Motors','4 × brushless'],['Battery','3S–6S LiPo'],['Control loop','1–8 kHz'],['Flight time','15–35 min'],['Sensors','IMU, barometer, GPS']],
+how:'Four motors with props generate thrust. Changing relative speeds produces roll, pitch and yaw; the flight controller fuses IMU data and runs PID loops at 1–8 kHz to keep the craft stable, while the gimbal independently holds the camera level.',
+specs:[['Frame','5-inch carbon X, 3 mm arms'],['Motors','4 × 2207 brushless outrunner, 12N14P'],['Battery','6S LiPo, 22.2 V, 1800 mAh'],['Control loop','8 kHz gyro, 4 kHz PID'],['Sensors','IMU, barometer, GPS, compass'],['Links','2.4 GHz control, 5.8 GHz video']],
 apps:['Aerial photography','Inspection and mapping','Agriculture','Delivery'],
-make:()=>{const S=1.84;return[
-P('frame','Frame',['A carbon-fibre X frame.','Holds motors, battery and electronics.','Stiff arms resist vibration.','Carbon fibre.','Motors bolt to arm ends.','Cracked arms cause oscillation or crashes.','Stiffness raises motor resonant frequency.'],
- [box(1.4,.12,1.0,0,0,0,'dark'),box(.18,.1,5.2,0,0,0,'black',[0,.785,0]),box(.18,.1,5.2,0,0,0,'black',[0,-.785,0])],[0,0,0]),
-P('battery','LiPo battery',['A lithium-polymer pack.','Stores energy.','Cells in series raise voltage; discharge rates reach 100 A+.','Lithium polymer, copper.','Powers ESCs and electronics.','Power loss; swelling is a fire hazard.','Specific energy ~150–250 Wh/kg.'],
- [box(1.1,.35,.5,0,-.3,0,'blue')],[0,-1.5,0]),
-P('fc','Flight controller',['A PCB with IMU and microcontroller.','Stabilises the aircraft.','Gyro/accelerometer data pass through filters and PID loops that command motor speeds.','FR-4, silicon.','Receives radio commands; outputs PWM to ESCs.','Uncontrolled flight.','Loops run at several kHz.'],
- [box(.6,.06,.6,0,.2,0,'pcb'),box(.16,.1,.16,0,.28,0,'black')],[0,1.3,0]),
-P('gimbal','Camera gimbal',['A stabilised camera mount.','Keeps the camera steady.','Brushless motors counter motion detected by the IMU.','Plastic, aluminium.','Mounted at the nose.','Shaky footage.','Updates at kHz rates.'],
- [sph(.25,0,-.1,.75,'black'),cyl(.12,.12,.1,0,-.1,.98,'glass',[H,0,0])],[0,-.4,1.8]),
-motor(1,S,S),motor(2,-S,S),motor(3,S,-S),motor(4,-S,-S),propP(1,S,S),propP(2,-S,S),propP(3,S,-S),propP(4,-S,-S)]},
-sim:{desc:'Stabilisation: the craft tilts and the flight controller raises thrust on the low side while props spin.',
-steps:['IMU measures tilt.','PID loop computes corrections.','Motor speeds are differentially adjusted.','Thrust differences restore level.'],
+make:()=>[dFrame(),...DQ.map((q,i)=>dArm(i+1,...q)),dTop(),dESC(),dFC(),dVTX(),dCam(),dGPS(),dBatt(),dGimbal(),dCamera(),dLegs(),...DQ.map((q,i)=>dMotor(i+1,...q)),...DQ.map((q,i)=>dProp(i+1,...q))],
+sim:{desc:'Stabilisation: the craft tilts and the flight controller raises thrust on the low side while props spin — and the gimbal swings the other way to keep the camera level.',
+steps:['IMU measures tilt.','PID loop computes corrections.','Motor speeds are differentially adjusted.','Thrust differences restore level.','The gimbal counter-rotates so the camera stays level.'],
 fx:F=>({}),
-tick:(s,P,X,F)=>{const r=sin(s.t*.8)*.2;s.root.rotation.z=r;for(let i=1;i<=4;i++){const d=(i%2?1:-1)*(i<3?1:-1)*(i==1||i==3?1:1);const sp=(i==1||i==4?1:-1);const k=45+(i%2?1:-1)*r*60;P['p'+i].a.rotation.y=(s.t)*k*sp;P['m'+i].a.rotation.y=s.t*k*sp}return `Roll ${(r*57|0)}° · left ${Math.round(5200-r*3000)} / right ${Math.round(5200+r*3000)} RPM`}}});
+tick:(s,P,X,F)=>{const r=sin(s.t*.8)*.2;s.root.rotation.z=r;for(let i=1;i<=4;i++){const sp=(i==1||i==4?1:-1),k=45+(i%2?1:-1)*r*60;P['p'+i].a.rotation.y=s.t*k*sp;if(P['m'+i].subs.rot)P['m'+i].subs.rot.rotation.y=s.t*k*sp}if(P.gimbal)P.gimbal.a.rotation.z=-r;
+ return `Roll ${(r*57|0)}° · left ${Math.round(5200-r*3000)} / right ${Math.round(5200+r*3000)} RPM · camera level`}}});
 
 /* ---------- 7 INLINE-4 ENGINE ---------- */
 const eR=.5,eL=1.6,eZ=[-1.65,-.55,.55,1.65],eOff=[0,540,180,360],ePh=[0,PI,PI,0];
@@ -201,14 +292,14 @@ P('block','Engine block (cut-away)',['The cast structure containing the cylinder
 P('head','Cylinder head',['The cap above the cylinders.','Contains valves, ports and spark plugs.','Intake and exhaust ports direct gas flow.','Cast aluminium.','Seals via head gasket; houses cam and valves.','Blown gasket causes overheating.','Combustion chamber shape drives efficiency.'],
  [box(1.5,.7,5.3,0,3.25,0,'alu')],[0,3.4,0]),
 P('cam','Camshaft',['A shaft with egg-shaped lobes.','Opens valves at precise times.','Lobes push followers; spring return closes the valves; driven at half crank speed.','Forged steel.','Driven by a chain or belt from the crank.','Valves stay closed; no run.','Variable cam timing adjusts phase.'],
- [cyl(.1,.1,5,0,3.75,0,'steel',[H,0,0]),...eZ.map(z=>box(.4,.14,.2,0,3.75,z,'steel'))],[0,5.2,0],{pv:[0,3.75,0]}),
+ [cyl(.1,.1,5,0,3.75,0,'steel',[H,0,0]),...eZ.flatMap((z,i)=>[prism(lobe(.13,.11),.16,0,3.75,z-.12,'steel',[H,i*H*2+.4,0]),prism(lobe(.13,.11),.16,0,3.75,z+.12,'steel',[H,i*H*2+1.2,0])])],[0,5.2,0],{pv:[0,3.75,0]}),
 P('valves','Valves & springs',['Eight poppet valves.','Admit air-fuel mixture and release exhaust.','A cam lobe pushes the valve open; a spring closes it.','Steel, sodium-filled stems for exhaust.','Seat in the head.','Leaking valves lose compression.','Exhaust valves run red-hot.'],
  [...eZ.flatMap(z=>[cyl(.03,.14,.7,-.25,3.05,z,'steel'),cyl(.03,.14,.7,.25,3.05,z,'steel')])],[0,2.2,0]),
 pist(0),pist(1),pist(2),pist(3),rod(0),rod(1),rod(2),rod(3),
 P('crank','Crankshaft',['A forged shaft with offset journals.','Converts reciprocating motion to rotation.','Throws offset by the stroke; counterweights balance.','Forged steel.','Rods bolt to pins; main bearings carry it.','Fracture destroys the engine.','Crank throw sets the stroke.'],
  [cyl(.25,.25,5.4,0,0,0,'steel',[H,0,0]),...eZ.flatMap((z,i)=>[cyl(.2,.2,.45,0,i==1||i==2?-.5:.5,z,'steel',[H,0,0]),box(.4,.9,.1,0,i==1||i==2?-.25:.25,z-.25,'steel'),box(.4,.9,.1,0,i==1||i==2?-.25:.25,z+.25,'steel')])],[0,-2.4,0]),
 P('fly','Flywheel',['A heavy disc at the crank end.','Smooths torque pulses and carries the clutch.','Stores kinetic energy between power strokes.','Cast iron or steel.','Bolts to the crank.','Rough running.','Ring gear meshes with the starter.'],
- [cyl(.9,.9,.25,0,0,3.0,'steel',[H,0,0])],[0,0,2.6])],
+ [gear(.86,96,.22,0,0,3.0,'steel'),cyl(.3,.3,.3,0,0,3.0,'dark',[H,0,0])],[0,0,2.6])],
 sim:{desc:'Four-stroke cycle shown on all cylinders in firing order 1-3-4-2, with valve lift and combustion.',
 steps:['Intake: piston descends, intake valve opens.','Compression: valves closed, piston rises.','Power: spark ignites the mixture, pressure drives the piston down.','Exhaust: exhaust valve opens; piston pushes gas out.'],
 fx:F=>({fire:eZ.map(z=>{const m=F.glowSphere(.4,0xff7a1a);m.position.set(0,2.8,z);return m})}),

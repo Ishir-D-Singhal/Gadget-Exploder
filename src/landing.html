@@ -381,8 +381,8 @@ $('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if
  $$('.tile').forEach(t=>{const show=room==='all'||t.dataset.cat===room;t.classList.toggle('hide',!show);if(show){t.classList.remove('in');void t.offsetWidth;t.classList.add('in')}})});
 
 /* ---------- 3D (hero + thumbnails) ---------- */
-let THREE,OrbitControls,RoomEnvironment;
-try{THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'));({RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js'))}
+let THREE,OrbitControls,RoomEnvironment,RoundedBoxGeometry;
+try{THREE=await import('three');({OrbitControls}=await import('three/addons/controls/OrbitControls.js'));({RoomEnvironment}=await import('three/addons/environments/RoomEnvironment.js'));({RoundedBoxGeometry}=await import('three/addons/geometries/RoundedBoxGeometry.js'))}
 catch(e){$('#fb').style.display='grid';$('#cv').style.display='none';$('#hName').textContent='';$$('.tile .fr i').forEach(i=>i.remove());throw e}
 /*ENGINE*/
 const cv=$('#cv'),stageEl=$('#stage');let renderer;
