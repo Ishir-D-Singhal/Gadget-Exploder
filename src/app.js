@@ -32,6 +32,7 @@ const FIDL={simplified:'Generated in code from primitives, with a mechanically m
  conceptual:'Generated in code to illustrate the operating principle; proportions and some internals are illustrative.'};
 const DIFF=['','Introductory','Basic','Intermediate','Advanced','Expert'];
 const ROOMS=Object.keys(CATS);
+for(const d of DEVICES)if(d.tag&&!TAG[d.id])TAG[d.id]=d.tag;
 const sub=p=>(p.t[3]||'').split(/[,;.]/)[0].trim();
 
 /* ---------- materials & geometry ---------- */
@@ -258,8 +259,7 @@ const F={
 
 /* ---------- state ---------- */
 const S={dev:null,M:null,sel:null,hov:null,mode:'free',xray:false,exVal:0,exF:0,iso:null,hidden:new Set(),X:null,labels:true,userRot:false,
- sim:{play:true,speed:1,t:0},tour:{i:0,t:0,play:true},q:'',room:'all',diff:'',fav:new Set(store.get('ae.fav',[])),recent:store.get('ae.recent',[]),seen:store.get('ae.seen',{}),
- disc:store.get('ae.disc',{}),thumbs:{},order:[],why:false,wasApart:false,stepIdx:-1,ro:''};
+ sim:{play:true,speed:1,t:0},tour:{i:0,t:0,play:true},q:'',room:'all',seen:store.get('ae.seen',{}),thumbs:{},order:[],stepIdx:-1,ro:'',ui:'look'};
 const byId=id=>DEVICES.find(d=>d.id===id);
 for(const d of DEVICES){try{d.n=d.make().length}catch(e){d.n=0}}
 let lastIn=performance.now(),tw=null,dirty=true,shadowDirty=true,plinth=null,fitInfo=null,viewDir=new THREE.Vector3(1,.7,1.1).normalize();
@@ -297,15 +297,13 @@ const tgtCenter=()=>fitInfo.rc.clone().lerp(fitInfo.c,exK()).add(new THREE.Vecto
 function goView(dir){if(!fitInfo)return;viewDir.copy(dir).normalize();flyTo(poseFor(viewDir,tgtCenter(),fitR()),tgtCenter())}
 const VIEWS={iso:new THREE.Vector3(1,.62,1.15),front:new THREE.Vector3(0,.08,1),side:new THREE.Vector3(1,.08,0),top:new THREE.Vector3(0,1,.001)};
 let relayT,az0=0;
-// plain wheel scrolls the page; Ctrl/⌘ + wheel (or any wheel in focus / fullscreen) zooms the model
-stageEl.addEventListener('wheel',e=>{controls.enableZoom=e.ctrlKey||e.metaKey||document.body.classList.contains('focus')||!!document.fullscreenElement||stageEl.classList.contains('fs');if(!controls.enableZoom&&!S.zoomTip){S.zoomTip=1;toast('Hold Ctrl and scroll to zoom the model')}},{capture:true,passive:true});
 controls.addEventListener('start',()=>{tw=null;lastIn=performance.now();az0=controls.getAzimuthalAngle()});controls.addEventListener('change',()=>{dirty=true});
-controls.addEventListener('end',()=>{clearTimeout(relayT);relayT=setTimeout(layoutPlacards,350);const da=Math.abs(controls.getAzimuthalAngle()-az0);if(da>.7&&da<TAU-.7)unlock('spin')});
+controls.addEventListener('end',()=>{clearTimeout(relayT);relayT=setTimeout(layoutPlacards,350)});
 
 /* ---------- opening an exhibit ---------- */
 let opening=0;
 async function openDevice(id,{mode}={}){
- const d=byId(id);if(!d)return;const tk=++opening;openDrawer(false);
+ const d=byId(id);if(!d)return;const tk=++opening;
  stageEl.classList.add('swap');setLoad('Setting out the '+d.name.toLowerCase()+'…');$('#err').classList.add('off');await new Promise(r=>setTimeout(r,260));
  if(tk!==opening)return;
  try{
@@ -315,8 +313,7 @@ async function openDevice(id,{mode}={}){
   fxGroup.children.slice().forEach(c=>{fxGroup.remove(c);disposeObj(c)});
   $('#plq').innerHTML='';$('#plq').dataset.sig='';$('#lines').innerHTML='';
   const M=buildModel(d);
-  Object.assign(S,{dev:d,M,sel:null,hov:null,iso:null,hidden:new Set(),X:null,xray:false,exF:0,mode:'free',wasApart:false,stepIdx:-1,ro:''});S.tour={i:0,t:0,play:true};S.sim.t=0;S.sim.play=true;
-  SC.h=[[],[],[]];SC.lab=['','',''];
+  Object.assign(S,{dev:d,M,sel:null,hov:null,iso:null,hidden:new Set(),X:null,xray:false,exF:0,mode:'free',ui:'look',stepIdx:-1,ro:''});S.tour={i:0,t:0,play:true};S.sim.t=0;S.sim.play=true;
   stage.add(M.root);fitInfo=measure(M);
   for(const p of M.parts){const b=new THREE.Box3().setFromObject(p.vis);p.lc=p.vis.worldToLocal(b.getCenter(new THREE.Vector3()))}
   const R=fitInfo.r,e=fitInfo.e,low=Math.min(e.min.y,fitInfo.b.min.y)-R*.08;
@@ -333,21 +330,14 @@ async function openDevice(id,{mode}={}){
   viewDir.copy(d.view?new THREE.Vector3(...d.view):VIEWS.iso).normalize();
   setExVal(0,true);const tc=tgtCenter();cam.position.copy(poseFor(viewDir,tc,fitInfo.rr*1.6));controls.target.copy(tc);controls.update();goView(viewDir);
   applyVis();applyXray();setExplode(M,0);
-  S.recent=[id,...S.recent.filter(x=>x!==id)].slice(0,8);store.set('ae.recent',S.recent);history.replaceState(null,'','#'+id);
-  const room=ROOMS.indexOf(d.cat)+1;
-  $('#sRoom').textContent=`ROOM ${room} · ${CATS[d.cat].toUpperCase()}`;$('#sName').textContent=d.name;$('#sTag').textContent=(TAG[d.id]||['Lift the lid on how it works'])[0]+'. Poke it, spin it, take it apart.';
-  $('#sFid').textContent=FID[d.fid];$('#sFid').title=FIDL[d.fid];
-  $('#sDiff').innerHTML=`${[1,2,3,4,5].map(i=>`<i class="${i<=d.diff?'f':''}"></i>`).join('')} ${DIFF[d.diff]}`;
-  $('#grab').textContent=`grab the ${shortName(d)}!`;document.title=d.name+' · Engineering Museum';
-  const hero=$('#hero');hero.classList.remove('in');void hero.offsetWidth;hero.classList.add('in');
+  renderHeader();
   setLoad('',false);requestAnimationFrame(()=>stageEl.classList.remove('swap'));
-  setExVal(0,true);$('#pX').classList.remove('on');
-  buildModes();renderRecipe();renderSpecs();renderStrip();renderDisc();renderTop();layoutPlacards(true);setMode(mode||'free',true);hlDefault();queueThumbs();
+  layoutPlacards(true);S.ui='look';setMode(mode||'free',true);hlDefault();
   dirty=shadowDirty=true;
  }catch(err){console.error(err);showErr('Failed to build “'+d.name+'”: '+err.message);$('#errBtn').onclick=()=>openDevice(id)}
 }
 
-/* ---------- placards & leader lines ---------- */
+/* ---------- placards & leader lines (desktop only) ---------- */
 const v3=new THREE.Vector3(),tmpCam=new THREE.PerspectiveCamera();
 const screenOf=(p,camera)=>{v3.copy(p.lc);p.vis.localToWorld(v3);v3.project(camera);return{x:(v3.x+1)/2*stageEl.clientWidth,y:(1-v3.y)/2*stageEl.clientHeight,z:v3.z}};
 function layoutPlacards(rebuild){const M=S.M;if(!M)return;const box=$('#plq'),W=stageEl.clientWidth,Hh=stageEl.clientHeight,mobile=mob();
@@ -356,46 +346,47 @@ function layoutPlacards(rebuild){const M=S.M;if(!M)return;const box=$('#plq'),W=
  const byX=[...pts].sort((a,b)=>a.x-b.x);const half=Math.ceil(pts.length/2);
  let left=byX.filter(q=>q.x<W/2),right=byX.filter(q=>q.x>=W/2);
  while(left.length>half){right.unshift(left.pop())}while(right.length>half){left.push(right.shift())}
- const ord=[...pts].sort((a,b)=>a.y-b.y);S.order=ord.map(q=>q.p);
- const compact=Math.max(left.length,right.length)*46>Hh-110;box.classList.toggle('compact',compact);
+ const ord=[...pts].sort((a,b)=>a.y-b.y);if(rebuild||!S.order.length)S.order=ord.map(q=>q.p);
+ // the mode dock sits bottom-centre: on narrow stages keep the labels above it
+ const top0=48,bottom=Hh-(W<900?118:18);
+ const compact=Math.max(left.length,right.length)*46>bottom-top0;box.classList.toggle('compact',compact);
  const sig=left.map(q=>q.p.id).join()+'|'+right.map(q=>q.p.id).join()+'|'+compact+mobile;
  const seen=S.seen[S.dev.id]||[];
  if(rebuild||box.dataset.sig!==sig){box.dataset.sig=sig;
-  box.innerHTML=ord.map((q,i)=>{const r=right.includes(q);return`<div class="plac ${r?'r':''} ${seen.includes(q.p.id)?'seen':''} ${S.sel===q.p?'sel':''} ${partVisible(q.p)?'':'off'}" data-p="${q.p.id}" tabindex="0" role="button" style="animation-delay:${.1+i*.035}s">
-   <div class="no">${i+1}</div><div class="t"><div class="n">${q.p.name}</div><div class="s">${sub(q.p)}</div></div></div>`}).join('');
+  box.innerHTML=S.order.map((p,i)=>`<div class="plac ${seen.includes(p.id)?'seen':''} ${S.sel===p?'sel':''} ${partVisible(p)?'':'off'}" data-p="${p.id}" tabindex="0" role="button" style="animation-delay:${.1+i*.035}s">
+   <div class="no">${i+1}</div><div class="t"><div class="n">${p.name}</div><div class="s">${sub(p)}</div></div></div>`).join('');
   $('#lines').innerHTML=M.parts.map(p=>`<line data-l="${p.id}"/><circle r="3" data-c="${p.id}"/>`).join('')}
- if(mobile){$$('.plac').forEach(el=>el.style.cssText='');return}
+ if(mobile)return;
  const ph=(box.querySelector('.plac')||{}).offsetHeight||40,gap=compact?5:7,pw=compact?(W<900?150:176):(W<900?168:196),mx=12;
- const place=(list,side,top)=>{const sorted=[...list].sort((a,b)=>a.y-b.y);let y=top;const bottom=Hh-50;
+ const place=(list,side)=>{const sorted=[...list].sort((a,b)=>a.y-b.y);let y=top0;
   const ys=sorted.map(q=>{const t=Math.max(y,Math.min(q.y-ph/2,bottom-ph));y=t+ph+gap;return t});
   const over=y-gap-bottom;if(over>0)for(let i=ys.length-1,lim=bottom;i>=0;i--){ys[i]=Math.min(ys[i],lim-ph);lim=ys[i]-gap}
   sorted.forEach((q,i)=>{const el=box.querySelector(`[data-p="${q.p.id}"]`);if(!el)return;el.style.top=Math.max(8,ys[i])+'px';el.style.width=pw+'px';if(side==='l'){el.style.left=mx+'px';el.style.right=''}else{el.style.right=mx+'px';el.style.left=''}el.dataset.side=side})};
- place(left,'l',52);place(right,'r',12);dirty=true}
+ place(left,'l');place(right,'r');dirty=true}
 function drawLines(){if(!S.M||!S.labels||mob())return;const sr=stageEl.getBoundingClientRect();
  for(const p of S.M.parts){const l=$(`#lines [data-l="${p.id}"]`),c=$(`#lines [data-c="${p.id}"]`),el=$(`#plq [data-p="${p.id}"]`);if(!l||!el)continue;
   const vis=partVisible(p);const s=screenOf(p,cam);if(!vis||s.z>1){l.style.display=c.style.display='none';continue}l.style.display=c.style.display='';
   const r=el.getBoundingClientRect(),x1=el.dataset.side==='l'?r.right-sr.left:r.left-sr.left,y1=r.top-sr.top+r.height/2;
   l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',s.x);l.setAttribute('y2',s.y);c.setAttribute('cx',s.x);c.setAttribute('cy',s.y);l.classList.toggle('sel',S.sel===p)}}
 const setHov=p=>{if(p!==S.hov){const o=S.hov;S.hov=p;[o,p].forEach(x=>x&&x.meshes.forEach(applyEm));p?hlPart(p):hlDefault()}};
-$('#plq').addEventListener('click',e=>{const el=e.target.closest('.plac');if(el){select(el.dataset.p===(S.sel&&S.sel.id)?null:el.dataset.p,{fly:true})}});
+$('#plq').addEventListener('click',e=>{const el=e.target.closest('.plac');if(el)select(el.dataset.p===(S.sel&&S.sel.id)?null:el.dataset.p,{fly:true})});
 $('#plq').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const el=e.target.closest('.plac');if(el){e.preventDefault();select(el.dataset.p,{fly:true})}}});
 $('#plq').addEventListener('pointerover',e=>{const el=e.target.closest('.plac');setHov(el?partOf(el.dataset.p):null)});
 $('#plq').addEventListener('pointerleave',()=>setHov(null));
-function setLabels(on){S.labels=on;$('#pL').classList.toggle('on',on);$('#plq').style.display=on?'':'none';$('#lines').style.display=on?'':'none';if(fitInfo&&!S.sel)goView(viewDir);if(on)setTimeout(()=>layoutPlacards(true),50)}
+function setLabels(on){S.labels=on;store.set('ae.labels',on);$('#tLab').classList.toggle('on',on);document.body.classList.toggle('nolab',!on);if(fitInfo&&!S.sel)goView(viewDir);if(on)setTimeout(()=>layoutPlacards(true),50)}
 
-/* ---------- hover line ---------- */
-function hlDefault(){const el=$('#hl');if(!S.dev)return;el.classList.remove('on');
- el.innerHTML=S.sel?`<b>${S.sel.name}</b> is in the spotlight. ${fs1(S.sel.t[1])}`:`Hover over any part of the ${shortName(S.dev)} to meet it.`}
-function hlPart(p){const el=$('#hl');el.classList.add('on');el.innerHTML=`<b>${p.name}</b> · ${fs1(p.t[1])}`}
+/* ---------- hint line on the stage ---------- */
+function hlDefault(){const el=$('#hl');if(!S.dev)return;
+ el.innerHTML=S.sel?`<b>${S.sel.name}</b>${mob()?' · details below':''}`:mob()?'Drag to turn · tap a part':'Drag to turn · scroll to zoom · click any part'}
+function hlPart(p){$('#hl').innerHTML=`<b>${p.name}</b> · ${fs1(p.t[1])}`}
 
 /* ---------- selection ---------- */
 function select(id,{fly=false,fromTour=false}={}){const p=id?partOf(id):null;const old=S.sel;S.sel=p;
  for(const x of[old,p])if(x)x.meshes.forEach(applyEm);
- if(p){const seen=S.seen[S.dev.id]=S.seen[S.dev.id]||[];if(!seen.includes(id)){seen.push(id);store.set('ae.seen',S.seen)}
-  if(!fromTour)unlock('touch',`${p.name}: ${p.t[6]}`);if(seen.length>=S.M.parts.length)unlock('all')}
- if(!fromTour&&S.mode==='parts'){S.mode='free'}
+ if(p){const seen=S.seen[S.dev.id]=S.seen[S.dev.id]||[];if(!seen.includes(id)){seen.push(id);store.set('ae.seen',S.seen)}}
+ if(!fromTour&&S.mode==='parts')S.mode='free';
  $$('.plac').forEach(el=>{el.classList.toggle('sel',!!p&&el.dataset.p===p.id);if(p&&el.dataset.p===p.id)el.classList.add('seen')});
- applyXray();if(p&&fly)focusPart(p);if(!p&&S.mode!=='sim')goView(viewDir);renderSeeing(true);updateModes();hlDefault()}
+ applyXray();if(p&&fly)focusPart(p);if(!p&&S.mode!=='sim')goView(viewDir);updateModes();renderPanel(true);hlDefault()}
 function focusPart(p){p.vis.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(p.vis);const c=b.getCenter(new THREE.Vector3()),r=Math.max(b.getSize(new THREE.Vector3()).length()/2,fitInfo.r*.3);
  const mid=c.clone().lerp(tgtCenter(),.45);flyTo(poseFor(viewDir,mid,Math.max(r*1.6,fitR()*.62)),mid)}
 
@@ -404,244 +395,188 @@ const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let down=null;
 function pick(ev){const r=cv.getBoundingClientRect();mouse.set((ev.clientX-r.left)/r.width*2-1,-((ev.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mouse,cam);
  const hits=ray.intersectObjects(pickables,false);const h=hits.find(x=>!x.object.userData.soft)||hits[0];return h?h.object.userData.part:null}
 cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};lastIn=performance.now()});
-cv.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(mv<5&&S.M){const p=pick(e);if(p||S.sel)select(p?p.id:null)}});
+cv.addEventListener('pointerup',e=>{if(!down)return;const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y);down=null;if(mv<6&&S.M){const p=pick(e);if(p||S.sel)select(p?p.id:null)}});
 let lastHover=0;
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||down||!S.M)return;const n=performance.now();if(n-lastHover<40)return;lastHover=n;const p=pick(e);setHov(p);
  const hv=$('#hover');cv.style.cursor=p?'pointer':'';if(p){const r=stageEl.getBoundingClientRect();hv.style.display='block';hv.style.left=(e.clientX-r.left+16)+'px';hv.style.top=(e.clientY-r.top+14)+'px';hv.textContent=p.name}else hv.style.display='none'});
 cv.addEventListener('pointerleave',()=>{$('#hover').style.display='none';setHov(null)});
 
-/* ---------- stage pills & take-apart ---------- */
-function setExVal(v,quiet){S.exVal=Math.round(v);const s=$('#sExp');s.value=S.exVal;s.style.setProperty('--p',S.exVal+'%');$('#vExp').textContent=S.exVal+'%';$('#pE').classList.toggle('on',S.exVal>=50);
- if(!quiet){if(S.exVal>=95){S.wasApart=true;unlock('apart')}else if(S.exVal<=2&&S.wasApart)unlock('back')}
- updateModes();dirty=shadowDirty=true;if(!quiet){clearTimeout(relayT);relayT=setTimeout(()=>{if(fitInfo&&!S.sel&&S.mode!=='parts')goView(viewDir);setTimeout(layoutPlacards,1050)},250)}}
+/* ---------- stage tools ---------- */
+function setExVal(v,quiet){S.exVal=Math.round(v);const s=$('#sExp');s.value=S.exVal;s.style.setProperty('--p',S.exVal+'%');
+ dirty=shadowDirty=true;if(!quiet){clearTimeout(relayT);relayT=setTimeout(()=>{if(fitInfo&&!S.sel&&S.mode!=='parts')goView(viewDir);setTimeout(layoutPlacards,1050)},250)}}
 $('#sExp').addEventListener('input',e=>{setExVal(+e.target.value);lastIn=performance.now()});
-$('#pX').onclick=()=>{S.xray=!S.xray;$('#pX').classList.toggle('on',S.xray);applyXray();if(S.xray)unlock('xray');toast(S.xray?'Cross-section on':'Solid view')};
-$('#pE').onclick=()=>{setExVal(S.exVal>=50?0:100);toast(S.exVal?'Exploded view':'Put back together')};
-$('#pR').onclick=()=>{S.userRot=!S.userRot;$('#pR').classList.toggle('on',S.userRot);toast(S.userRot?'Auto-spin on':'Auto-spin off')};
-$('#pL').onclick=()=>setLabels(!S.labels);
-$$('#vtools [data-v]').forEach(b=>b.onclick=()=>{goView(VIEWS[b.dataset.v]);setTimeout(layoutPlacards,1050)});
-$('#bReset').onclick=()=>{if(S.sel)select(null);goView(VIEWS.iso);setTimeout(layoutPlacards,1050)};
-$('#bFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stageEl.requestFullscreen)stageEl.requestFullscreen().catch(()=>stageEl.classList.toggle('fs'));else stageEl.classList.toggle('fs')};
+function setXray(on){S.xray=on;$('#tX').classList.toggle('on',on);applyXray()}
+$('#tX').onclick=()=>{setXray(!S.xray);toast(S.xray?'Seeing inside: outer shells faded':'Solid view')};
+$('#tLab').onclick=()=>setLabels(!S.labels);
+$('#tReset').onclick=()=>{if(S.sel)select(null);goView(VIEWS.iso);setTimeout(layoutPlacards,1050)};
+$('#tFs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(stageEl.requestFullscreen)stageEl.requestFullscreen().catch(()=>{})};
 
-/* ---------- mode cards ---------- */
-const MODES=[['look','Look around','Drag to turn it round. Click any part to meet it.','spin'],['apart','Take it apart','Slide every part away from its neighbours.','apart'],
- ['tour','Meet the parts','A guided tour, one part at a time.','tour'],['run','Switch it on',null,'power']];
-const curMode=()=>S.mode==='sim'?'run':S.mode==='parts'?'tour':S.exVal>=50?'apart':'look';
-function buildModes(){const d=S.dev;$('#modes').innerHTML=MODES.map(([k,t,x])=>`<button class="mode" data-mode="${k}"><div class="box">✓</div><div class="t">${t}</div><div class="d">${x||question(d)+' Watch it run.'}</div></button>`).join('');updateModes()}
-function updateModes(){if(!S.dev)return;const c=curMode(),rec=S.disc[S.dev.id]||{};$$('.mode').forEach((b,i)=>{b.classList.toggle('on',b.dataset.mode===c);b.classList.toggle('done',!!rec[MODES[i][3]])})}
-$('#modes').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(!b)return;const k=b.dataset.mode;lastIn=performance.now();
- if(k==='look'){setMode('free');setExVal(0)}else if(k==='apart'){if(S.mode!=='free')setMode('free');setExVal(100)}else if(k==='tour')setMode('parts');else setMode('sim')});
+/* ---------- one mode switch: Look · Take apart · Tour · Run ---------- */
+function updateModes(){if(!S.dev)return;
+ if(S.mode==='sim')S.ui='run';else if(S.mode==='parts')S.ui='tour';else if(S.ui==='run'||S.ui==='tour')S.ui=S.exVal>=50?'apart':'look';
+ $$('#seg [data-ui]').forEach(b=>{const on=b.dataset.ui===S.ui;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('#seg [data-ui="run"]').disabled=!S.dev.sim;$('#dock').dataset.ui=S.ui;renderSub()}
+function setUI(k){lastIn=performance.now();
+ if(k==='look'){S.ui='look';if(S.mode!=='free')setMode('free');else if(S.sel)select(null);setExVal(0)}
+ else if(k==='apart'){S.ui='apart';if(S.mode!=='free')setMode('free');setExVal(Math.max(S.exVal,100))}
+ else if(k==='tour')setMode('parts');else if(k==='run')setMode('sim');
+ updateModes();renderPanel(true)}
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('[data-ui]');if(b&&!b.disabled)setUI(b.dataset.ui)});
+const ICON={play:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>',pause:'<svg class="i" viewBox="0 0 24 24"><path d="M7 4v16M17 4v16" stroke-width="3.2"/></svg>'};
+function renderSub(){
+ if(S.ui==='tour'){$('#tPlay').innerHTML=S.tour.play?ICON.pause:ICON.play;$('#tPlay').setAttribute('aria-label',S.tour.play?'Pause tour':'Resume tour');$('#tourN').textContent=S.sel?`Part ${S.order.indexOf(S.sel)+1} of ${S.order.length}`:''}
+ if(S.ui==='run'){$('#rPlay').innerHTML=S.sim.play?ICON.pause:ICON.play;$('#rPlay').setAttribute('aria-label',S.sim.play?'Pause':'Play')}}
+$('#tPlay').onclick=()=>{S.tour.play=!S.tour.play;renderSub()};
+$('#tPrev').onclick=()=>tourStep(-1);$('#tNext').onclick=()=>tourStep(1);
+$('#rPlay').onclick=()=>{S.sim.play=!S.sim.play;renderSub()};
+$('#rRestart').onclick=()=>{S.sim.t=0;S.stepIdx=-1;simStop();simStart();renderSub();markSteps()};
+function setSpeed(v){S.sim.speed=v/100;const s=$('#spd');s.value=v;s.style.setProperty('--p',(v-10)/290*100+'%');$('#spdV').textContent=S.sim.speed.toFixed(1)+'×'}
+$('#spd').addEventListener('input',e=>setSpeed(+e.target.value));
 
 /* ---------- modes: free / parts tour / simulation ---------- */
 function clearSel(){if(S.sel){const o=S.sel;S.sel=null;o.meshes.forEach(applyEm);$$('.plac').forEach(el=>el.classList.remove('sel'));applyXray();hlDefault()}}
 function setMode(m,force){if(!S.dev)return;const prev=S.mode;
  if(m==='sim'&&!S.dev.sim)m='free';S.mode=m;lastIn=performance.now();
- if(m==='sim'){simStart();unlock('power')}else if(prev==='sim'||force)simStop();
- if(m==='parts'){S.tour={i:0,t:0,play:true};if(S.exVal<50)setExVal(75,true);unlock('tour');select(S.order[0].id,{fly:true,fromTour:true})}
+ if(m==='sim')simStart();else if(prev==='sim'||force)simStop();
+ if(m==='parts'){S.tour={i:0,t:0,play:true};if(S.exVal<50)setExVal(75,true);select(S.order[0].id,{fly:true,fromTour:true})}
  else if(m==='free'){clearSel();if(!force)goView(viewDir)}
  else if(m==='sim')clearSel();
- renderSeeing(true);updateModes();renderInst();markSteps()}
-function tourStep(k){const n=S.order.length;S.tour.i=(S.tour.i+k+n)%n;S.tour.t=0;select(S.order[S.tour.i].id,{fly:true,fromTour:true})}
+ updateModes();renderPanel(true)}
+function tourStep(k){if(S.mode!=='parts')return;const n=S.order.length;S.tour.i=(S.tour.i+k+n)%n;S.tour.t=0;select(S.order[S.tour.i].id,{fly:true,fromTour:true})}
 const TOUR_SEC=7;
 
-/* ---------- "what you're seeing" ---------- */
-const wg=items=>`<div class="wgrid">${items.filter(Boolean).map(([c,l,t])=>`<div class="${c}"><span class="cap">${l}</span>${t}</div>`).join('')}</div>`;
-const P_=t=>`<p>${t}</p>`;
-function seeText(){const d=S.dev;
- if(S.sel){const p=S.sel,n=S.order.indexOf(p)+1;return`<small>Part ${n} of ${S.order.length} · ${p.name}</small>${p.t[0]}`}
- if(S.mode==='sim'){const st=d.sim.steps,i=Math.max(0,S.stepIdx);return`<small>Step ${i+1} of ${st.length}</small>${st[i]}`}
- return d.intro}
-function setSeeTx(){const el=$('#seeTx');if(el)el.innerHTML=seeText()}
-function renderSeeing(anim){const d=S.dev;if(!d)return;let row='',why='';
- if(S.sel){const p=S.sel,T=p.t;
-  if(S.mode==='parts')row+=`<div class="tbar"><button class="pill sm" data-tour="prev">‹ Prev</button><button class="pill sm on" data-tour="play">${S.tour.play?'❚❚ Pause':'▶ Resume'}</button><button class="pill sm" data-tour="next">Next ›</button><span class="pc">PART ${S.order.indexOf(p)+1} OF ${S.order.length}</span><div class="prog"><b id="tbar"></b></div></div>`;
-  row+=`<button class="why ${S.why?'on':''}" id="whyB">${S.why?'Less':'Why?'}</button><button class="pill sm ${S.iso===p.id?'on':''}" data-iso="${p.id}">Isolate</button><button class="pill sm" data-focus="${p.id}">Zoom in</button><button class="pill sm" data-eye="${p.id}">${S.hidden.has(p.id)?'Show':'Hide'}</button><button class="pill sm" data-${S.mode==='parts'?'m="free"':'desel'}>${S.mode==='parts'?'End tour':'✕ Close'}</button>`;
-  why=wg([['','Purpose',P_(T[1])],['','Materials',P_(T[3])],['','Works with',P_(T[4])],['w2','How it works inside',P_(T[2])],['fail','If it fails or is removed',P_(T[5])],['w3 fact','Engineering fact',P_(T[6])]])}
- else if(S.mode==='sim'){const s=d.sim;row=`<button class="why ${S.why?'on':''}" id="whyB">${S.why?'Less':'Why?'}</button><button class="pill sm" data-m="free">Power off</button>`;
-  why=wg([['w3','What the simulation shows',P_(s.desc)],['w3','How the whole machine works',P_(d.how)]])}
- else{const rel=[...DEVICES.filter(x=>x!==d&&x.cat===d.cat),...DEVICES.filter(x=>x!==d&&x.cat!==d.cat&&Math.abs(x.diff-d.diff)<=1)].slice(0,5);
-  row=`<button class="why ${S.why?'on':''}" id="whyB">${S.why?'Less':'Why?'}</button>`;
-  why=wg([['','Why it exists',P_(d.purpose)],['w2','How it works',P_(d.how)],['','Where you\'ll find it',`<ul>${d.apps.map(a=>`<li>${a}</li>`).join('')}</ul>`],['w2','About this model',P_(`<b>${FID[d.fid]}.</b> ${FIDL[d.fid]}`)],
-   ['w3','Related exhibits',`<div class="rel">${rel.map(r=>`<button class="pill sm" data-open="${r.id}">${r.name}</button>`).join('')}</div>`]])}
- const el=$('#seeing');$('#seeBody').innerHTML=`<div id="seeTx">${seeText()}</div><div class="srow">${row}</div><div id="whyBody" class="${S.why?'open':''}"><div>${why}</div></div>`;
- if(anim){el.classList.remove('in');void el.offsetWidth;el.classList.add('in')}}
-$('#seeing').addEventListener('click',e=>{const t=e.target;let n;
- if(t.closest('#whyB')){S.why=!S.why;t.closest('#whyB').classList.toggle('on',S.why);t.closest('#whyB').textContent=S.why?'Less':'Why?';$('#whyBody').classList.toggle('open',S.why);return}
- if(n=t.closest('[data-m]')){setMode(n.dataset.m);return}
- if(t.closest('[data-desel]')){select(null);return}
- if(n=t.closest('[data-open]')){openDevice(n.dataset.open);scrollTo({top:0,behavior:'smooth'});return}
- if(n=t.closest('[data-eye]')){const id=n.dataset.eye;S.hidden.has(id)?S.hidden.delete(id):S.hidden.add(id);applyVis();if(S.hidden.has(id))unlock('iso',`${partOf(id).name} hidden: ${fs1(partOf(id).t[5])}`);renderSeeing();return}
- if(n=t.closest('[data-iso]')){const id=n.dataset.iso;S.iso=S.iso===id?null:id;applyVis();if(S.iso)unlock('iso',`${partOf(id).name}, on its own. ${fs1(partOf(id).t[1])}`);renderSeeing();toast(S.iso?'Isolated':'All parts back on show');return}
- if(n=t.closest('[data-focus]')){focusPart(partOf(n.dataset.focus));return}
- if(n=t.closest('[data-tour]')){const a=n.dataset.tour;if(a==='play'){S.tour.play=!S.tour.play;renderSeeing()}else tourStep(a==='next'?1:-1);return}});
-
-/* ---------- the recipe (simulation steps) ---------- */
-function renderRecipe(){const d=S.dev,st=d.sim?d.sim.steps:[];$('#recipe').style.display=st.length?'':'none';if(!st.length)return;
- $('#rcap').innerHTML=`The ${st.length}-step recipe <span>· ${question(d)}</span>`;
- const el=$('#steps');el.style.gridTemplateColumns=`repeat(${st.length},minmax(0,1fr))`;
- el.innerHTML=st.map((x,i)=>`<button class="stp" data-s="${i}" title="${x.replace(/"/g,'&quot;')}"><div class="nm">${i+1}</div><div class="tx">${x}</div></button>`).join('');markSteps()}
-function markSteps(){const on=S.mode==='sim';$$('.stp').forEach((b,i)=>{b.classList.toggle('act',on&&i===S.stepIdx);b.classList.toggle('past',on&&i<S.stepIdx)})}
-$('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;if(S.mode!=='sim')setMode('sim');S.sim.t=i*PER+.001;S.sim.play=true;S.stepIdx=-1;renderInst()});
+/* ---------- reading panel ---------- */
+const dots=n=>`<span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'f':''}"></i>`).join('')}</span>`;
+const sec=(t,x)=>x?`<h3>${t}</h3><p>${x}</p>`:'';
+function renderHeader(){const d=S.dev,room=ROOMS.indexOf(d.cat)+1;
+ $('#pRoom').textContent=`Room ${room} · ${CATS[d.cat]}`;$('#pName').textContent=d.name;$('#pTag').textContent=(TAG[d.id]||['How it works'])[0]+'.';
+ const also=(d.cats||[]).map(c=>CATS[c]).join(', ');
+ $('#pMeta').innerHTML=`<span title="Complexity">${dots(d.diff)} ${DIFF[d.diff]}</span><span>${S.M.parts.length} parts</span>${also?`<span>Also in ${also}</span>`:''}`;
+ $('#tName').textContent=d.name;const i=ORDER.indexOf(d);$('#pos').textContent=`${i+1} / ${ORDER.length}`;
+ document.title=d.name+' · Engineering Museum'}
+function renderPanel(anim){const d=S.dev;if(!d)return;let h='';
+ if(S.sel){const p=S.sel,T=p.t,n=S.order.indexOf(p)+1;
+  h=`<div class="ctxh"><div><div class="eyebrow">Part ${n} of ${S.order.length}</div><h2>${p.name}</h2></div><button class="ib" data-desel aria-label="Close part" title="Close (Esc)"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+   <p class="lead">${T[0]}</p>
+   <div class="acts"><button class="btn ${S.iso===p.id?'on':''}" data-iso="${p.id}">${S.iso===p.id?'Show all parts':'Show only this'}</button><button class="btn" data-eye="${p.id}">${S.hidden.has(p.id)?'Unhide':'Hide it'}</button><button class="btn" data-focus="${p.id}">Zoom in</button></div>
+   ${sec('What it does',T[1])}${sec('How it works inside',T[2])}${sec('Made of',T[3])}${sec('Works with',T[4])}${sec('If it fails',T[5])}
+   ${T[6]?`<div class="fact"><b>Engineering fact</b>${T[6]}</div>`:''}`}
+ else if(S.mode==='sim'){const s=d.sim;
+  h=`<div class="eyebrow">Running</div><h2>${question(d)}</h2><p style="margin-top:8px">${s.desc}</p><div class="ro" id="ro"></div>
+   <h3>Step by step</h3><ol class="steps" id="steps">${s.steps.map((x,j)=>`<li data-s="${j}"><span>${j+1}</span><div>${x}</div></li>`).join('')}</ol>`}
+ else{h=`<p class="lead">${d.intro}</p>${sec('How it works',d.how)}
+   <h3>Parts <span>${S.order.length}</span></h3><ol class="plist">${S.order.map((p,j)=>`<li><button data-part="${p.id}"><span>${j+1}</span>${p.name}</button></li>`).join('')}</ol>
+   <h3>Spec sheet</h3><dl class="specs">${d.specs.map(s=>`<div><dt>${s[0]}</dt><dd>${s[1]}</dd></div>`).join('')}</dl>
+   ${sec('Why it exists',d.purpose)}
+   <h3>Where you'll find it</h3><ul class="apps">${d.apps.map(a=>`<li>${a}</li>`).join('')}</ul>
+   <p class="note">${FID[d.fid]}. ${FIDL[d.fid]}</p>`}
+ const nx=neighbour(1);h+=`<button class="nextex" data-go="${nx.id}"><span>Next exhibit</span><b>${nx.name} →</b></button>`;
+ const el=$('#pBody');el.innerHTML=h;if(anim){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');if(!mob())$('#panel').scrollTop=0}
+ markSteps();renderRo()}
+$('#pBody').addEventListener('click',e=>{const t=e.target;let n;
+ if(t.closest('[data-desel]')){if(S.mode==='parts')setUI(S.exVal>=50?'apart':'look');else select(null);return}
+ if(n=t.closest('[data-part]')){select(n.dataset.part,{fly:true});if(mob())stageEl.scrollIntoView({behavior:'smooth'});return}
+ if(n=t.closest('[data-s]')){const i=+n.dataset.s;S.sim.t=i*PER+.001;S.sim.play=true;S.stepIdx=-1;renderSub();return}
+ if(n=t.closest('[data-go]')){location.hash=n.dataset.go;return}
+ if(n=t.closest('[data-eye]')){const id=n.dataset.eye;S.hidden.has(id)?S.hidden.delete(id):S.hidden.add(id);applyVis();renderPanel();return}
+ if(n=t.closest('[data-iso]')){const id=n.dataset.iso;S.iso=S.iso===id?null:id;applyVis();renderPanel();return}
+ if(n=t.closest('[data-focus]')){focusPart(partOf(n.dataset.focus));if(mob())stageEl.scrollIntoView({behavior:'smooth'});return}});
+function markSteps(){const on=S.mode==='sim';$$('#steps li').forEach((b,i)=>{b.classList.toggle('act',on&&i===S.stepIdx);b.classList.toggle('past',on&&i<S.stepIdx)})}
+function parseRo(r){return String(r||'').split(/\s+·\s+/).filter(Boolean).map(seg=>{const m=seg.match(/^(\S.*?)\s+(-?\d[\s\S]*)$/);
+  return m?{label:m[1].replace(/[:=]$/,''),value:m[2]}:{label:'State',value:seg}})}
+function renderRo(){const el=$('#ro');if(!el)return;const segs=parseRo(S.ro);el.style.display=segs.length?'':'none';
+ el.innerHTML=segs.map(s=>`<div><span>${s.label}</span><b>${s.value}</b></div>`).join('')}
 
 /* ---------- simulation ---------- */
 function simStart(){const d=S.dev;if(!d||!d.sim)return;if(!S.X)S.X=d.sim.fx?d.sim.fx(F)||{}:{};fxGroup.visible=true;S.sim.play=true;dirty=shadowDirty=true}
 function simStop(){fxGroup.visible=false;S.stepIdx=-1;if(!S.M)return;for(const p of S.M.parts){p.a.position.set(0,0,0);p.a.rotation.set(0,0,0);p.a.scale.set(1,1,1);for(const m of p.meshes){m.position.copy(m.userData.p0);m.rotation.copy(m.userData.r0);m.userData.gl=null;applyEm(m)}}
  S.M.inner.position.set(0,0,0);S.M.inner.rotation.set(0,0,0);dirty=shadowDirty=true}
+let lastRo=0;
 function simTick(dt){const sim=S.dev.sim;if(!sim||!S.sim.play)return;const sdt=dt*S.sim.speed;S.sim.t+=sdt;
  for(const k in S.X){const v=S.X[k];if(v&&v.isFlow)v.update(sdt)}
  const r=sim.tick({t:S.sim.t,dt:sdt,root:S.M.inner},S.M.map,S.X,F);if(r!==undefined)S.ro=String(r);
  const n=sim.steps.length,idx=Math.floor(S.sim.t/PER)%n;
- if(idx!==S.stepIdx){S.stepIdx=idx;markSteps();if(!S.sel)setSeeTx()}
- if(S.sim.t>=n*PER)unlock('cycle');
- if(S.sim.speed<=.3&&S.sim.t>.6&&S.ro)unlock('slow',`At ${S.sim.speed.toFixed(1)}× every move is easy to follow. Live reading: ${S.ro}.`);
- const now=performance.now();if(now-SC.last>50){SC.last=now;feedScope(idx,n);drawScope()}
- if(now-SC.lastRo>160){SC.lastRo=now;renderRo();gauge(((S.sim.t/PER)%n)/n*100,`${idx+1}<small>/${n}</small>`,'Recipe step')}
+ if(idx!==S.stepIdx){S.stepIdx=idx;markSteps()}
+ const now=performance.now();if(now-lastRo>200){lastRo=now;renderRo()}
  shadowDirty=dirty=true}
 
-/* ---------- instruments ---------- */
-const SC={h:[[],[],[]],lab:['','',''],last:0,lastRo:0,N:160};
-const COLS=['#f2a62e','#14a38b','#8b5cd6'];
-function parseRo(r){return String(r||'').split(/\s+·\s+/).filter(Boolean).map(seg=>{const m=seg.match(/^(\S.*?)\s+(-?\d[\s\S]*)$/);
-  if(m){const v=parseFloat(m[2].replace(/,/g,''));return{label:m[1].replace(/[:=]$/,''),value:m[2],num:isNaN(v)?null:v}}
-  const all=seg.match(/-?\d+(?:\.\d+)?/g);return{label:all?'':'State',value:seg,num:all?parseFloat(all[all.length-1]):null}})}
-function feedScope(idx,n){const segs=parseRo(S.ro).filter(s=>s.num!=null).slice(0,3);const lanes=segs.map(s=>[s.label||s.value.replace(/[-\d.]+/g,'').trim()||'Signal',s.num]);
- if(lanes.length<3)lanes.push(['Recipe step',idx+1]);if(lanes.length<3)lanes.push(['Cycle phase',((S.sim.t/PER)%n)/n]);
- let ch=false;lanes.forEach((l,i)=>{if(SC.lab[i]!==l[0]){SC.lab[i]=l[0];SC.h[i]=[];ch=true}const h=SC.h[i];h.push(l[1]);if(h.length>SC.N)h.shift()});
- if(ch)$('#legend').innerHTML=SC.lab.map((l,i)=>`<span><b style="color:${COLS[i]}">${'ABC'[i]}</b>${l}</span>`).join('')}
-function drawScope(){const c=$('#scope'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dp=Math.min(devicePixelRatio||1,2);
- if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp)}
- const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);const L=26,R=w-10,lane=h/3;x.lineJoin='round';x.lineCap='round';
- for(let i=0;i<3;i++){const a=SC.h[i],y0=lane*i+lane/2;x.fillStyle=COLS[i];x.font='800 13px Figtree,Segoe UI,sans-serif';x.fillText('ABC'[i],9,y0+5);
-  x.strokeStyle=COLS[i];x.lineWidth=2.2;x.beginPath();
-  if(a.length<2){x.globalAlpha=.3;x.setLineDash([3,4]);x.moveTo(L,y0);x.lineTo(R,y0);x.stroke();x.setLineDash([]);x.globalAlpha=1;continue}
-  let mn=Infinity,mx=-Infinity;for(const v of a){if(v<mn)mn=v;if(v>mx)mx=v}const rg=mx-mn;
-  a.forEach((v,j)=>{const px=L+(R-L)*(j+SC.N-a.length)/(SC.N-1),py=rg<1e-9?y0:y0+lane*.34-(v-mn)/rg*lane*.68;j?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()}}
-function gauge(v,num,lab){$('#gArc').setAttribute('stroke-dasharray',`${Math.max(0,Math.min(100,v)).toFixed(1)} 100`);$('#gNum').innerHTML=num;$('#gLab').textContent=lab}
-function renderRo(){const segs=parseRo(S.ro);$('#ro').innerHTML=segs.map(s=>s.label?`<div><span class="cap">${s.label}</span><b>${s.value}</b></div>`:`<div><b style="text-align:left">${s.value}</b></div>`).join('')}
-function renderInst(){const on=S.mode==='sim',play=on&&S.sim.play;
- $('#bRun').textContent=!on?'▶ Switch on':play?'❚❚ Pause':'▶ Resume';$('#bRun').classList.toggle('on',!play);
- $('#lamp').classList.toggle('on',play);$('#lampV').textContent=play?'ON':on?'PAUSED':'OFF';$('#lampS').textContent=S.sim.speed.toFixed(1)+'× speed';
- if(!on){gauge(0,'–','Standby');$('#ro').innerHTML=`<div class="idle">Switch it on to see live readings. ${question(S.dev)}</div>`;SC.h=[[],[],[]];SC.lab=['','',''];$('#legend').innerHTML='';drawScope()}}
-$('#bRun').onclick=()=>{if(S.mode!=='sim')setMode('sim');else{S.sim.play=!S.sim.play;renderInst()}};
-$('#bRestart').onclick=()=>{S.sim.t=0;S.stepIdx=-1;SC.h=[[],[],[]];if(S.mode!=='sim')setMode('sim');else{simStop();simStart();renderInst()}};
-function setSpeed(v){S.sim.speed=v/100;const s=$('#spd');s.value=v;s.style.setProperty('--p',(v-10)/290*100+'%');$('#spdV').textContent=S.sim.speed.toFixed(1)+'×';$('#lampS').textContent=S.sim.speed.toFixed(1)+'× speed'}
-$('#spd').addEventListener('input',e=>setSpeed(+e.target.value));
-(()=>{const p=$('#gArcBg'),a=$('#gArc'),d='M33.04 108 A60 60 0 1 1 136.96 108';p.setAttribute('d',d);a.setAttribute('d',d)})();
-function renderSpecs(){const d=S.dev;$('#specs').innerHTML=`<span class="cap">Spec sheet</span>${d.specs.map(s=>`<div><span>${s[0]}</span><b>${s[1]}</b></div>`).join('')}<div><span>Parts in this model</span><b>${S.M.parts.length}</b></div>`}
+/* ---------- home: the collection ---------- */
+const ORDER=ROOMS.flatMap(r=>DEVICES.filter(d=>d.cat===r));
+const neighbour=k=>{const i=S.dev?ORDER.indexOf(S.dev):-1;return ORDER[(i+k+ORDER.length)%ORDER.length]};
+const inRoom=(d,r)=>d.cat===r||(d.cats||[]).includes(r);
+const hay=d=>(d.name+' '+[d.cat,...(d.cats||[])].map(c=>CATS[c]).join(' ')+' '+(TAG[d.id]||[]).join(' ')+' '+d.intro+' '+d.purpose+' '+d.apps.join(' ')+' '+d.make().map(p=>p.name||'').join(' ')).toLowerCase();
+const HAY={};for(const d of DEVICES){try{HAY[d.id]=hay(d)}catch(e){HAY[d.id]=d.name.toLowerCase()}}
+function renderRooms(){$('#rooms').innerHTML=[['all','All rooms'],...ROOMS.map(k=>[k,CATS[k]])].map(([k,v])=>`<button class="${S.room===k?'on':''}" data-room="${k}">${v}</button>`).join('')}
+const card=(d,r)=>{const other=[d.cat,...(d.cats||[])].filter(c=>c!==r).map(c=>CATS[c]);
+ return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${S.thumbs[d.id]?`<img alt="" src="${S.thumbs[d.id]}">`:'<i></i>'}</div>
+ <div class="cb"><div class="cn">${d.name}</div><div class="ct">${(TAG[d.id]||[''])[0]}</div>${other.length&&r?`<div class="also">${r===d.cat?'Also in':'Main room'}: ${r===d.cat?other.join(', '):CATS[d.cat]}</div>`:''}<div class="cm"><span>${d.n} parts</span>${dots(d.diff)}</div></div></a>`};
+function renderGallery(){const q=S.q.trim().toLowerCase();const list=ORDER.filter(d=>(S.room==='all'||inRoom(d,S.room))&&(!q||HAY[d.id].includes(q)));
+ $('#hCount').textContent=list.length===DEVICES.length?`The collection · ${DEVICES.length} machines in ${ROOMS.length} rooms`:`${list.length} of ${DEVICES.length} machines`;
+ $('#gallery').innerHTML=!list.length?'<p class="empty">No machine matches that. Try another word or room.</p>'
+  :S.room==='all'&&!q?ROOMS.map((r,i)=>{const ds=[...list.filter(d=>d.cat===r),...list.filter(d=>d.cat!==r&&inRoom(d,r))];return ds.length?`<section class="room"><h2><span>Room ${i+1}</span>${CATS[r]}</h2><div class="grid">${ds.map(d=>card(d,r)).join('')}</div></section>`:''}).join('')
+  :`<div class="grid">${list.map(d=>card(d,S.room==='all'?'':S.room)).join('')}</div>`}
+$('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(b){S.room=b.dataset.room;renderRooms();renderGallery()}});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;renderGallery()});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=$('#gallery .card');if(a)a.click()}});
 
-/* ---------- discoveries ---------- */
-const DISC=[
- ['spin','Round the back','Drag it round to see the back.',d=>`Every angle is drawn live from ${d.n} parts, all built in code.`],
- ['apart','All the way apart','Pull it all the way apart.',()=>'Each part slides out along its own assembly path, in the order a technician would take it down.'],
- ['back','Back together','Then close it back up.',d=>`Reassembly runs the same paths in reverse. ${d.specs[0][0]}: ${d.specs[0][1]}.`],
- ['xray','Seeing through','Look inside without opening it.',()=>'Cross-section fades the outer shells so the parts inside show through.'],
- ['touch','First contact','Click any part.',d=>d.intro],
- ['iso','On its own','Isolate or hide a part.',d=>fs1(d.how)],
- ['tour','The grand tour','Let it show you around.',d=>fs1(d.how)],
- ['power','It moves!',d=>question(d),d=>fs1(d.sim.desc)],
- ['cycle',d=>`${d.sim.steps.length} steps, one cycle`,'Watch the whole recipe.',d=>`${d.sim.steps.length} switching steps run in order, then the machine repeats them from the top.`],
- ['slow','Slow motion','Turn the speed right down.',()=>'Slowed down, every move is easy to follow.'],
- ['all','Know it all','Meet every single part.',d=>fs1(d.purpose)]];
-const val=(v,d)=>typeof v==='function'?v(d):v;
-const discCount=id=>Object.keys(S.disc[id]||{}).length;
-const isDone=id=>discCount(id)>=6;
-function unlock(k,txt){const d=S.dev;if(!d)return;const rec=S.disc[d.id]=S.disc[d.id]||{};if(rec[k])return;const def=DISC.find(x=>x[0]===k);if(!def)return;
- rec[k]=txt||def[3](d);store.set('ae.disc',S.disc);renderDisc(k);updateModes();renderTop();toast('★ Discovery · '+val(def[1],d),'disc')}
-function renderDisc(flash){const d=S.dev,rec=S.disc[d.id]||{};$('#dN').textContent=`${Object.keys(rec).length} of ${DISC.length}`;
- $('#dgrid').innerHTML=DISC.map(([k,t,h])=>rec[k]?`<div class="dc got ${flash===k?'flash':''}"><div class="tt">${val(t,d)}</div><div class="x">${rec[k]}</div></div>`:`<div class="dc"><div class="q">?</div><div class="h">${val(h,d)}</div></div>`).join('')}
-
-/* ---------- top bar & exhibit drawer ---------- */
-function renderTop(){$('#vdots').innerHTML=DEVICES.map(d=>`<i class="${isDone(d.id)?'f':discCount(d.id)?'h':''}" title="${d.name} · ${discCount(d.id)} of ${DISC.length} discoveries"></i>`).join('');
- $('#progN').textContent=`${DEVICES.filter(d=>isDone(d.id)).length}/${DEVICES.length}`;
- if(S.dev){const f=S.fav.has(S.dev.id);$('#bFav').textContent=f?'★':'☆';$('#bFav').classList.toggle('on',f);$('#bFav').title=f?'Saved · click to remove':'Save this exhibit'}}
-function filtered(){const q=S.q.trim().toLowerCase();return DEVICES.filter(d=>{
- if(S.room==='fav'&&!S.fav.has(d.id))return false;if(S.room==='recent'&&!S.recent.includes(d.id))return false;if(ROOMS.includes(S.room)&&d.cat!==S.room)return false;
- if(S.diff){const g=d.diff<=2?'a':d.diff===3?'b':'c';if(g!==S.diff)return false}
- if(!q)return true;return(d.name+' '+CATS[d.cat]+' '+d.intro+' '+d.purpose+' '+d.specs.map(s=>s.join(' ')).join(' ')+' '+d.apps.join(' ')).toLowerCase().includes(q)})
- .sort((a,b)=>S.room==='recent'?S.recent.indexOf(a.id)-S.recent.indexOf(b.id):0)}
-function renderRooms(){$('#rooms').innerHTML=[['all','All rooms'],['recent','Recent'],['fav','★ Saved'],...ROOMS.map(k=>[k,CATS[k]])].map(([k,v])=>`<button class="${S.room===k?'on':''}" data-room="${k}">${v}</button>`).join('')}
-function renderStrip(){const list=filtered(),st=$('#strip');
- $('#nowEx').textContent=list.length===DEVICES.length?`Now exhibiting · ${DEVICES.length} machines`:`Showing ${list.length} of ${DEVICES.length} machines`;
- st.innerHTML=list.length?list.map(d=>`<div class="tile ${S.dev&&S.dev.id===d.id?'cur':''}" data-open="${d.id}" tabindex="0" role="listitem" title="${d.name} · ${CATS[d.cat]}">
-  <div class="fr" data-th="${d.id}">${S.thumbs[d.id]?`<img alt="" src="${S.thumbs[d.id]}">`:'<i></i>'}</div>
-  ${discCount(d.id)?`<span class="dn">${discCount(d.id)}/${DISC.length}</span>`:''}<button class="star ${S.fav.has(d.id)?'on':''}" data-fav="${d.id}" aria-label="Save">${S.fav.has(d.id)?'★':'☆'}</button>
-  <div class="nm">${d.name}</div><div class="sb">Room ${ROOMS.indexOf(d.cat)+1} · ${d.n} parts</div></div>`).join(''):'<div class="empty">Nothing in the collection matches. Try another room or search.</div>'}
-function openDrawer(on){document.body.classList.toggle('drawer',on);if(on){renderStrip();setTimeout(()=>{const c=$('#strip .tile.cur');if(c)c.scrollIntoView({block:'nearest'})},50)}}
-$('#strip').addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav);return}const o=e.target.closest('[data-open]');if(o){if(S.dev&&o.dataset.open===S.dev.id)openDrawer(false);else openDevice(o.dataset.open)}});
-$('#strip').addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest('[data-open]');if(o)openDevice(o.dataset.open)}});
-$('#rooms').addEventListener('click',e=>{const b=e.target.closest('[data-room]');if(b){S.room=b.dataset.room;renderRooms();renderStrip()}});
-$('#q').addEventListener('input',e=>{S.q=e.target.value;renderStrip()});
-$('#diff').addEventListener('change',e=>{S.diff=e.target.value;renderStrip()});
-$('#bEx').onclick=()=>openDrawer(!document.body.classList.contains('drawer'));$('#dwClose').onclick=$('#scrim').onclick=()=>openDrawer(false);
-function toggleFav(id){S.fav.has(id)?S.fav.delete(id):S.fav.add(id);store.set('ae.fav',[...S.fav]);toast(S.fav.has(id)?'★ Saved to your collection':'Removed from saved');renderStrip();renderTop()}
-$('#bFav').onclick=()=>S.dev&&toggleFav(S.dev.id);
+/* ---------- views & routing (#id = exhibit, empty = home) ---------- */
+const view=()=>document.body.dataset.view;
+function goHome(){history.pushState(null,'',location.pathname+location.search);route()}
+function route(){const id=location.hash.slice(1),d=byId(id);
+ if(d){document.body.dataset.view='ex';resize();if(!S.dev||S.dev.id!==id)openDevice(id);else dirty=true}
+ else{document.body.dataset.view='home';document.title='Engineering Museum';$('#load').classList.add('off');renderGallery()}
+ scrollTo(0,0)}
+addEventListener('hashchange',route);addEventListener('popstate',route);
+$('#bHome').onclick=goHome;
+$('#prev').onclick=()=>location.hash=neighbour(-1).id;$('#next').onclick=()=>location.hash=neighbour(1).id;
 
 /* ---------- thumbnails (second offscreen renderer, lazy, one at a time) ---------- */
 let thr,thEnv,thQueue=[],thBusy=false;
-function queueThumbs(){if(thBusy)return;thQueue=DEVICES.filter(d=>!S.thumbs[d.id]).map(d=>d.id);if(thQueue.length){thBusy=true;setTimeout(thumbStep,600)}}
+function queueThumbs(){if(thBusy)return;thQueue=ORDER.filter(d=>!S.thumbs[d.id]).map(d=>d.id);if(thQueue.length){thBusy=true;setTimeout(thumbStep,300)}}
 function thumbStep(){const id=thQueue.shift();if(!id){thBusy=false;return}
- try{if(!thr){thr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});thr.setSize(320,200,false);thr.toneMapping=THREE.ACESFilmicToneMapping;thr.toneMappingExposure=1.1;thEnv=new THREE.PMREMGenerator(thr).fromScene(new RoomEnvironment(),.04).texture}
+ try{if(!thr){thr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});thr.setSize(480,300,false);thr.toneMapping=THREE.ACESFilmicToneMapping;thr.toneMappingExposure=1.1;thEnv=new THREE.PMREMGenerator(thr).fromScene(new RoomEnvironment(),.04).texture}
   const d=byId(id),M=buildModel(d),sc=new THREE.Scene();sc.environment=thEnv;sc.environmentIntensity=.7;sc.add(new THREE.HemisphereLight(0xffffff,0xc9d3e6,.9));const dl=new THREE.DirectionalLight(0xfff4e0,2.2);dl.position.set(4,9,6);sc.add(dl);sc.add(M.root);
-  setExplode(M,.55);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),r=bb.getSize(new THREE.Vector3()).length()/2;
-  const tc=new THREE.PerspectiveCamera(32,320/200,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,r/Math.sin(THREE.MathUtils.degToRad(16))*.9);tc.lookAt(c);
-  thr.render(sc,tc);S.thumbs[id]=thr.domElement.toDataURL('image/png');disposeObj(M.root);
+  setExplode(M,.35);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),r=bb.getSize(new THREE.Vector3()).length()/2;
+  const tc=new THREE.PerspectiveCamera(32,480/300,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,r/Math.sin(THREE.MathUtils.degToRad(16))*.92);tc.lookAt(c);
+  thr.render(sc,tc);S.thumbs[id]=thr.domElement.toDataURL('image/webp',.85);disposeObj(M.root);
   $$(`[data-th="${id}"]`).forEach(el=>el.innerHTML=`<img alt="" src="${S.thumbs[id]}">`)}catch(e){console.warn('thumbnail failed',id,e)}
- setTimeout(thumbStep,60)}
+ setTimeout(thumbStep,view()==='home'?40:400)}
 
 /* ---------- main loop ---------- */
 let lw=0,lh=0;
 function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true;
- if(Math.abs(w-lw)>4||Math.abs(h-lh)>4){lw=w;lh=h;clearTimeout(relayT);relayT=setTimeout(()=>{if(fitInfo&&!S.sel)goView(viewDir);layoutPlacards()},200)}}
+ if(Math.abs(w-lw)>4||Math.abs(h-lh)>4){lw=w;lh=h;clearTimeout(relayT);relayT=setTimeout(()=>{if(fitInfo&&!S.sel)goView(viewDir);layoutPlacards();hlDefault()},200)}}
 new ResizeObserver(resize).observe(stageEl);
-new ResizeObserver(()=>{if(S.mode!=='sim'||!S.sim.play)drawScope()}).observe($('#scope'));
 const clock=new THREE.Clock();
 const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
 function frame(){requestAnimationFrame(frame);const rawDt=clock.getDelta(),dt=Math.min(rawDt,.05),now=performance.now();
+ if(view()!=='ex')return;
  if(tw){tw.k+=dt/tw.dur;const e=ease(Math.min(1,tw.k));cam.position.lerpVectors(tw.p0,tw.p1,e);controls.target.lerpVectors(tw.t0,tw.t1,e);if(tw.k>=1)tw=null;dirty=true}
- controls.autoRotate=S.userRot||(!S.sel&&S.mode==='free'&&!tw&&now-lastIn>9000);if(controls.update())dirty=true;if(controls.autoRotate)dirty=true;
+ controls.autoRotate=!S.sel&&S.mode==='free'&&!tw&&now-lastIn>9000;if(controls.update())dirty=true;if(controls.autoRotate)dirty=true;
  if(S.M){
   const target=S.exVal/100;if(Math.abs(S.exF-target)>.0005){S.exF+=(target-S.exF)*Math.min(1,dt*5);setExplode(S.M,S.exF);shadowDirty=dirty=true}
   if(S.mode==='sim'&&S.dev.sim)simTick(dt);
-  if(S.mode==='parts'&&S.sel&&S.tour.play){S.tour.t+=dt;const b=$('#tbar');if(b)b.style.width=Math.min(100,S.tour.t/TOUR_SEC*100)+'%';if(S.tour.t>=TOUR_SEC)tourStep(1)}
+  if(S.mode==='parts'&&S.sel&&S.tour.play){S.tour.t+=dt;$('#tbar').style.width=Math.min(100,S.tour.t/TOUR_SEC*100)+'%';if(S.tour.t>=TOUR_SEC)tourStep(1)}
   if(S.sel){const k=.42+.18*Math.sin(now/300);for(const m of S.sel.meshes)if(!m.userData.gl)m.material.emissiveIntensity=k;dirty=true}
   if(controls.autoRotate&&S.labels&&now%1400<20)layoutPlacards()}
  if(dirty){S.M&&S.M.root.updateMatrixWorld(true);drawLines();if(shadowDirty){renderer.shadowMap.needsUpdate=true;shadowDirty=false}draw();dirty=false;
   // if ambient occlusion makes this device struggle, drop it once (only measured while the tab is visible)
   if(Q.ao&&composer&&!document.hidden&&rawDt<.25){Q.n++;if(rawDt>.045)Q.slow++;if(Q.n>=150){if(Q.slow>100){Q.ao=false;toast('Switched to faster rendering (press Q to change)')}Q.n=Q.slow=0}}}}
 
-/* ---------- show / hide sections ---------- */
-const UI=Object.assign({modes:true,inst:true,disc:true},store.get('ae.ui2',{}));let focusOn=false;
-function applyUI(){const b=document.body;b.classList.toggle('nomodes',!UI.modes);b.classList.toggle('focus',focusOn);
- $('#work').classList.toggle('noinst',!UI.inst||focusOn);$('#disc').classList.toggle('closed',!UI.disc);
- $('#tgModes').classList.toggle('on',UI.modes&&!focusOn);$('#tgInst').classList.toggle('on',UI.inst&&!focusOn);$('#tgDisc').classList.toggle('on',UI.disc&&!focusOn);$('#tgFocus').classList.toggle('on',focusOn);
- store.set('ae.ui2',UI);dirty=true}
-const NAMES={modes:'Mode cards',inst:'Instruments',disc:'Discoveries'};
-function toggleUI(k){UI[k]=!UI[k];focusOn=false;applyUI();toast(NAMES[k]+(UI[k]?' shown':' hidden'))}
-function toggleFocus(){focusOn=!focusOn;applyUI();if(focusOn)scrollTo({top:0,behavior:'smooth'});toast(focusOn?'Focus · press H to bring everything back':'Everything back on show')}
-$('#tgModes').onclick=()=>toggleUI('modes');$('#tgInst').onclick=()=>toggleUI('inst');$('#tgDisc').onclick=()=>toggleUI('disc');$('#tgFocus').onclick=toggleFocus;
-$('#instMin').onclick=()=>toggleUI('inst');$('#dhd').onclick=()=>toggleUI('disc');
-$('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
-$('#keysBtn').onclick=e=>{e.stopPropagation();$('#keysPop').classList.toggle('open')};document.addEventListener('click',e=>{if(!e.target.closest('#keysPop'))$('#keysPop').classList.remove('open')});
-
 /* ---------- keyboard ---------- */
-const step=n=>{const list=filtered().length?filtered():DEVICES;let i=list.indexOf(S.dev);if(i<0)i=0;openDevice(list[(i+n+list.length)%list.length].id)};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target.tagName;
- if(e.key==='Escape'){if(document.body.classList.contains('drawer')){openDrawer(false);return}$('#keysPop').classList.remove('open');if(tg==='INPUT')e.target.blur();if(S.sel)select(null);return}
- if(e.key==='/'&&tg!=='INPUT'){e.preventDefault();openDrawer(true);setTimeout(()=>$('#q').focus(),120);return}
- if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA')return;const k=e.key.toLowerCase();lastIn=performance.now();
- if(k==='c'){openDrawer(!document.body.classList.contains('drawer'));return}
- if(k==='m'){toggleUI('modes');return}if(k==='i'){toggleUI('inst');return}if(k==='d'){toggleUI('disc');return}if(k==='h'){toggleFocus();return}if(k==='?'){$('#keysPop').classList.toggle('open');return}
- if(k==='q'){Q.ao=!Q.ao;store.set('ae.ao',Q.ao);dirty=true;toast(Q.ao?'High quality: ambient occlusion on':'Fast rendering: ambient occlusion off');return}
- if(k==='e')$('#pE').click();else if(k==='x')$('#pX').click();else if(k==='l')$('#pL').click();else if(k==='a')$('#pR').click();else if(k==='r')$('#bReset').click();else if(k==='f')$('#bFs').click();
- else if(k.length===1&&'1234'.includes(k))$$('#vtools [data-v]')[+k-1].click();
- else if(k===' '&&tg!=='BUTTON'){e.preventDefault();if(S.mode==='parts'){S.tour.play=!S.tour.play;renderSeeing()}else $('#bRun').click()}
- else if(k==='['||k===']')step(k===']'?1:-1);
- else if((k==='arrowright'||k==='arrowleft')&&S.mode==='parts'){tourStep(k==='arrowright'?1:-1)}});
-document.addEventListener('fullscreenchange',()=>resize());
+ if(e.key==='/'&&tg!=='INPUT'){e.preventDefault();if(view()!=='home')goHome();setTimeout(()=>$('#q').focus(),50);return}
+ if(tg==='INPUT'||tg==='TEXTAREA'){if(e.key==='Escape')e.target.blur();return}
+ if(view()!=='ex')return;const k=e.key.toLowerCase();lastIn=performance.now();
+ if(k==='escape'){if(S.mode==='parts')setUI(S.exVal>=50?'apart':'look');else if(S.sel)select(null);return}
+ if(k==='q'){Q.ao=!Q.ao;store.set('ae.ao',Q.ao);dirty=true;toast(Q.ao?'High quality rendering':'Fast rendering');return}
+ if(k==='e')setUI(S.ui==='apart'?'look':'apart');else if(k==='x')$('#tX').click();else if(k==='l')$('#tLab').click();else if(k==='r')$('#tReset').click();else if(k==='f')$('#tFs').click();
+ else if('1234'.includes(k)&&k.length===1){goView(VIEWS[['iso','front','side','top'][+k-1]]);setTimeout(layoutPlacards,1050)}
+ else if(k===' '&&tg!=='BUTTON'){e.preventDefault();if(S.mode==='parts')$('#tPlay').click();else if(S.mode==='sim')$('#rPlay').click();else setUI('run')}
+ else if(k==='['||k===']')location.hash=neighbour(k===']'?1:-1).id;
+ else if((k==='arrowright'||k==='arrowleft')&&S.mode==='parts')tourStep(k==='arrowright'?1:-1)});
+document.addEventListener('fullscreenchange',()=>{$('#tFs').classList.toggle('on',!!document.fullscreenElement);resize()});
 
 /* ---------- boot ---------- */
-applyUI();setSpeed(100);renderTop();renderRooms();renderStrip();resize();frame();
-addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(byId(id)&&(!S.dev||S.dev.id!==id))openDevice(id)});
-const start=byId(location.hash.slice(1))?location.hash.slice(1):'bldc';
-await openDevice(start);
-window.__app={S,openDevice,select,setMode,F,layoutPlacards,unlock,cam,controls,fit:()=>fitInfo,tw:()=>tw,distFor};
+setSpeed(100);setLabels(store.get('ae.labels',true));renderRooms();renderGallery();frame();route();queueThumbs();
+window.__app={S,openDevice,select,setMode,setUI,F,layoutPlacards,cam,controls,fit:()=>fitInfo,tw:()=>tw,distFor,route};

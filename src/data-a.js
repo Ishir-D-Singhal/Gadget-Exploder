@@ -25,7 +25,7 @@ const rpoly=(pts,rad,n=5)=>pts.flatMap((p,i)=>{const a=pts[(i+pts.length-1)%pts.
  const s=[p[0]+(a[0]-p[0])/l1*r,p[1]+(a[1]-p[1])/l1*r],e=[p[0]+(b[0]-p[0])/l2*r,p[1]+(b[1]-p[1])/l2*r];return[...Array(n+1)].map((_,k)=>{const t=k/n,u=1-t;return[u*u*s[0]+2*u*t*p[0]+t*t*e[0],u*u*s[1]+2*u*t*p[1]+t*t*e[1]]})});
 const rrect=(x0,x1,y0,y1,r)=>rpoly([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],r);
 /* tag shapes for a named sub-group of their part (e.g. a spinning rotor inside a fixed stator) */
-const sub=(g,arr)=>arr.map(s=>(s.g=g,s));
+const sub=(g,arr)=>arr.flat(Infinity).filter(Boolean).map(s=>(s.g=g,s));
 const lobe=(rb,lift,n=56)=>[...Array(n)].map((_,i)=>{const a=i*TAU/n,c=Math.cos(a),q=rb+lift*Math.pow(Math.max(0,c),2.4);return[Math.sin(a)*q,c*q]});
 const P=(id,name,t,s,ex,o)=>Object.assign({id,name,t,s,ex:ex||[0,0,0],pv:[0,0,0]},o||{});
 const poly=pts=>{const L=[0];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];L.push(L[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]))}const T=L[L.length-1];
