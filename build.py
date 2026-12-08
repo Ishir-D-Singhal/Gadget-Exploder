@@ -7,7 +7,7 @@ src = here / "src"
 r = lambda n: (src / n).read_text(encoding="utf8")
 svg = " ".join((here / "favicon.svg").read_text(encoding="utf8").split()).replace('"', "'")
 fav = '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' + quote(svg, safe=" /:=',.-") + '">'
-data = "\n".join(r(n) for n in ("data-a.js", "data-b.js", "data-c.js", "data-d.js", "data-e.js", "data-f.js", "data-g.js", "data-x.js"))
+data = "\n".join(r(n) for n in ("data-a.js", "data-b.js", "data-c.js", "data-d.js", "data-e.js", "data-f.js", "data-g.js", "data-h.js", "data-x.js"))
 app = r("app.js")
 
 out = (r("head.html").replace("<!--FAVICON-->", fav) + "<script>\n" + data
