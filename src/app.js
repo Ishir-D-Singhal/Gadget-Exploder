@@ -519,10 +519,13 @@ const inRoom=(d,r)=>d.cat===r||(d.cats||[]).includes(r);
 const hay=d=>(d.name+' '+[d.cat,...(d.cats||[])].map(c=>CATS[c]).join(' ')+' '+(TAG[d.id]||[]).join(' ')+' '+d.intro+' '+d.purpose+' '+d.apps.join(' ')+' '+d.make().map(p=>p.name||'').join(' ')).toLowerCase();
 const HAY={};for(const d of DEVICES){try{HAY[d.id]=hay(d)}catch(e){HAY[d.id]=d.name.toLowerCase()}}
 function renderRooms(){$('#rooms').innerHTML=[['all','All rooms'],...ROOMS.map(k=>[k,CATS[k]])].map(([k,v])=>`<button class="${S.room===k?'on':''}" data-room="${k}">${v}</button>`).join('')}
-const BK=new Set(typeof BAKED!=='undefined'&&BAKED?BAKED.thumbs:[]);
-const thumbSrc=id=>S.thumbs[id]||(BK.has(id)?`media/thumbs/${id}.webp`:'');
+/* baked thumbnails sit in sheets of 12 (4 across); each card's <img> shows its cell of the sheet, and the browser fetches each sheet once, when it nears the screen */
+const TB=typeof BAKED!=='undefined'&&BAKED&&BAKED.thumbs&&BAKED.thumbs.ids?BAKED.thumbs:{ids:[],per:12,cols:4},BK=new Map(TB.ids.map((id,i)=>[id,i]));
+const thumbImg=id=>{if(S.thumbs[id])return`<img alt="" src="${S.thumbs[id]}">`;if(!BK.has(id))return'<i></i>';
+ const i=BK.get(id),j=i%TB.per,R=Math.ceil(TB.per/TB.cols);
+ return`<img class="at" alt="" src="media/thumbs/t${i/TB.per|0}.webp" loading="lazy" decoding="async" style="width:${TB.cols*100}%;height:${R*100}%;left:${-(j%TB.cols)*100}%;top:${-(j/TB.cols|0)*100}%">`};
 const card=(d,r)=>{const other=[d.cat,...(d.cats||[])].filter(c=>c!==r).map(c=>CATS[c]);
- return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${thumbSrc(d.id)?`<img alt="" src="${thumbSrc(d.id)}" loading="lazy" decoding="async" width="480" height="300">`:'<i></i>'}</div>
+ return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${thumbImg(d.id)}</div>
  <div class="cb"><div class="cn">${d.name}</div><div class="ct">${(TAG[d.id]||[''])[0]}</div>${other.length&&r?`<div class="also">${r===d.cat?'Also in':'Main room'}: ${r===d.cat?other.join(', '):CATS[d.cat]}</div>`:''}<div class="cm"><span>${d.n} parts</span>${(S.seen[d.id]||[]).length?`<span class="seen">${Math.min(d.n,S.seen[d.id].length)} explored</span>`:''}</div></div></a>`};
 function renderGallery(){const q=S.q.trim().toLowerCase();const list=ORDER.filter(d=>(S.room==='all'||inRoom(d,S.room))&&(!q||HAY[d.id].includes(q)));
  $('#hCount').textContent=list.length===DEVICES.length?'':`Showing ${list.length} of ${DEVICES.length}`;
@@ -641,28 +644,34 @@ function fitBox(box,c,dir,cam,m){const f=dir.clone().normalize(),rt=new THREE.Ve
  for(let i=0;i<8;i++){const o=new THREE.Vector3(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).sub(c),z=o.dot(f);
   D=Math.max(D,z+Math.abs(o.dot(rt))/th,z+Math.abs(o.dot(up))/tv)}return D}
 async function bake(){
- const HID='v16',N=48,SIZES=[720,1200],ASPECT=1.3,log=m=>{console.log('[bake]',m);document.title='bake: '+m;window.__bake=m};
+ // everything is packed into a few image sheets (12 pictures each, 4 across), so the site stays a handful of files however many machines there are
+ const HID='v16',N=48,SIZES=[720,1200],ASPECT=1.3,PER=12,COLS=4,ROWS=Math.ceil(PER/COLS),TW=720,TH=450,log=m=>{console.log('[bake]',m);document.title='bake: '+m;window.__bake=m};
  const post=async(path,blob)=>{const r=await fetch('/__bake/'+path,{method:'POST',body:blob});if(!r.ok)throw new Error('save failed '+path+' '+r.status)};
+ await post('clear',new Blob([]));
  const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;
- const env=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture,shot=q=>new Promise(res=>r.domElement.toBlob(res,'image/webp',q));
- // gallery thumbnails at twice their display size, so they stay sharp on high-density screens
- const ids=[];
- for(const d of DEVICES){r.setSize(960,600,false);r.toneMappingExposure=1.1;
+ const env=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture,shot=(cv,q)=>new Promise(res=>cv.toBlob(res,'image/webp',q));
+ const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=w*COLS;c.height=h*ROWS;return c},put=(sh,j,w,h)=>sh.getContext('2d').drawImage(r.domElement,(j%COLS)*w,(j/COLS|0)*h,w,h);
+ // gallery thumbnails, at twice their display size so they stay sharp on high-density screens
+ const ids=[];let sh=sheet(TW,TH);
+ for(const d of DEVICES){r.setSize(TW,TH,false);r.toneMappingExposure=1.1;
   const M=buildModel(d),sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.7;sc.add(new THREE.HemisphereLight(0xffffff,0xc9d3e6,.9));const dl=new THREE.DirectionalLight(0xfff4e0,2.2);dl.position.set(4,9,6);sc.add(dl,M.root);
   setExplode(M,.35);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),rad=bb.getSize(new THREE.Vector3()).length()/2;
-  const tc=new THREE.PerspectiveCamera(32,960/600,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,rad/Math.sin(THREE.MathUtils.degToRad(16))*.92);tc.lookAt(c);
-  r.render(sc,tc);await post(`thumbs/${d.id}.webp`,await shot(.8));disposeObj(M.root);ids.push(d.id);log(`thumb ${ids.length}/${DEVICES.length}`)}
- // the landing film: every frame framed to the machine as it is at that moment
+  const tc=new THREE.PerspectiveCamera(32,TW/TH,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,rad/Math.sin(THREE.MathUtils.degToRad(16))*.92);tc.lookAt(c);
+  r.render(sc,tc);put(sh,ids.length%PER,TW,TH);disposeObj(M.root);ids.push(d.id);log(`thumb ${ids.length}/${DEVICES.length}`);
+  if(ids.length%PER===0||ids.length===DEVICES.length){await post(`thumbs/t${(ids.length-1)/PER|0}.webp`,await shot(sh,.8));sh=sheet(TW,TH)}}
+ // the landing film: every frame framed to the machine as it is at that moment. Frame 0 is also saved alone so the page can show it straight away.
  const d=byId(HID),M=buildModel(d),sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.9;
  const key=new THREE.DirectionalLight(0xfff3e6,2.4);key.position.set(5,10,-6);const rimL=new THREE.DirectionalLight(0xc8d6ff,1.8);rimL.position.set(-8,5,7);
  sc.add(new THREE.HemisphereLight(0xffffff,0x2a2f3a,.7),key,rimL,M.root);const upv=new THREE.Vector3(0,1,0),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();
- for(const W of SIZES){const Hh=Math.round(W/ASPECT);r.setSize(W,Hh,false);const tc=new THREE.PerspectiveCamera(28,W/Hh,.1,900);
+ for(const W of SIZES){const Hh=Math.round(W/ASPECT),q=W>800?.8:.78;r.setSize(W,Hh,false);const tc=new THREE.PerspectiveCamera(28,W/Hh,.1,900);let fs=sheet(W,Hh);
   for(let i=0;i<N;i++){const k=i/(N-1);setExplode(M,k);M.root.updateMatrixWorld(true);
    const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),dd=dir.clone().applyAxisAngle(upv,(k-.5)*.5);
    tc.position.copy(c).addScaledVector(dd,fitBox(bb,c,dd,tc,.94));tc.lookAt(c);r.render(sc,tc);
-   await post(`hero/${HID}-${W}-${String(i).padStart(2,'0')}.webp`,await shot(W>800?.8:.78));log(`film ${W}px ${i+1}/${N}`)}}
+   if(i===0)await post(`hero/${HID}-${W}-00.webp`,await shot(r.domElement,q));
+   put(fs,i%PER,W,Hh);if(i%PER===PER-1||i===N-1){await post(`hero/${HID}-${W}-s${i/PER|0}.webp`,await shot(fs,q));fs=sheet(W,Hh)}
+   log(`film ${W}px ${i+1}/${N}`)}}
  disposeObj(M.root);
- await post('baked.js',new Blob([`/* written by ?bake: pre-rendered images that ship with the site */\nconst BAKED=${JSON.stringify({thumbs:ids,hero:{id:HID,n:N,sizes:SIZES,aspect:ASPECT}})};\n`]));
+ await post('baked.js',new Blob([`/* written by ?bake: pre-rendered image sheets that ship with the site */\nconst BAKED=${JSON.stringify({thumbs:{ids,per:PER,cols:COLS},hero:{id:HID,n:N,sizes:SIZES,aspect:ASPECT,per:PER,cols:COLS}})};\n`]));
  log('done')}
 
 

@@ -80,8 +80,9 @@ body[data-view=home] #crumb,body[data-view=home] #nav{display:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
 .card{display:flex;flex-direction:column;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r3);overflow:hidden}
 .card:hover{border-color:var(--ink)}
-.th{aspect-ratio:16/10;background:var(--pale2);display:grid;place-items:center;}
+.th{aspect-ratio:16/10;position:relative;overflow:hidden;background:var(--pale2);display:grid;place-items:center;}
 .th img{width:100%;height:100%;object-fit:cover;display:block}
+.th img.at{position:absolute;max-width:none;object-fit:fill}
 /* 19 thumbnails show a quiet placeholder while they render */
 .th i{width:100%;height:100%;background:var(--pale);animation:skel 1.4s ease-in-out infinite}
 @keyframes skel{50%{opacity:.45}}
@@ -249,8 +250,8 @@ body.menu #scrim{opacity:1;pointer-events:auto}body.menu #drawer{transform:none}
 #heroTitle h1 .hlw{color:var(--orange)}
 #heroTitle p{font-size:clamp(15px,1.5vw,18px);color:#b4bccd;max-width:560px;margin:0 auto}
 #heroLoad{margin-top:14px;font-size:13px;font-weight:600;color:#8b93a7;transition:opacity .4s}
-#heroModel{position:absolute;z-index:2;pointer-events:none;will-change:left,top,width,height}
-#heroImg{width:100%;height:100%;object-fit:contain;display:block;opacity:0;transition:opacity .5s}
+#heroModel{position:absolute;z-index:2;overflow:hidden;pointer-events:none;will-change:left,top,width,height}
+#heroImg{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:fill;display:block;opacity:0;transition:opacity .5s}
 #heroImg.on{opacity:1}
 #heroWords{position:absolute;left:max(5vw,calc(50% - 620px));top:50%;z-index:3;transform:translateY(-50%);width:min(300px,28vw);pointer-events:none}
 #heroWords>span{display:block;font-size:clamp(34px,4.8vw,68px);font-weight:800;letter-spacing:-.04em;line-height:1.02;opacity:0;transform:translateY(10px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
@@ -2149,8 +2150,8 @@ const ALSO={
 };
 for(const[id,rooms]of Object.entries(ALSO)){const d=DEVICES.find(x=>x.id===id);if(d)d.cats=[...new Set([...(d.cats||[]),...rooms])].filter(c=>c!==d.cat&&CATS[c])}
 
-/* written by ?bake: pre-rendered images that ship with the site */
-const BAKED={"thumbs":["smartphone","dslr","cpu","gpu","robotarm","drone","engine","brake","turbofan","rocket","transformer","bldc","gearbox","hydraulic","keyswitch","speaker","pacemaker","mri","lidar","satellite","quantum","laptop","earbuds","hdd","robovac","rover","turbo","diff","swash","windturbine","lock","infusion","ct","printer3d","v16"],"hero":{"id":"v16","n":48,"sizes":[720,1200],"aspect":1.3}};
+/* written by ?bake: pre-rendered image sheets that ship with the site */
+const BAKED={"thumbs":{"ids":["smartphone","dslr","cpu","gpu","robotarm","drone","engine","brake","turbofan","rocket","transformer","bldc","gearbox","hydraulic","keyswitch","speaker","pacemaker","mri","lidar","satellite","quantum","laptop","earbuds","hdd","robovac","rover","turbo","diff","swash","windturbine","lock","infusion","ct","printer3d","v16"],"per":12,"cols":4},"hero":{"id":"v16","n":48,"sizes":[720,1200],"aspect":1.3,"per":12,"cols":4}};
 </script>
 <script>
 /* ===== LANDING · a plain script with no 3D, so the page works the moment it arrives =====
@@ -2170,18 +2171,27 @@ $('#toModels').lastChild.textContent=`Explore all ${n} machines`;
 if(dev){$('#heroName').textContent=dev.name;$('#heroOpen').href='#'+dev.id;$('#heroImg').alt=dev.name+', coming apart as you scroll'}
 $('#toModels').onclick=()=>$('#collection').scrollIntoView({behavior:'smooth'});
 
-/* ---------- the film: plain images, decoded off the main thread, loaded nearest-first ---------- */
-const size=B?(mob()?B.sizes[0]:B.sizes[1]):0;
-const url=i=>`media/hero/${B.id}-${size}-${String(i).padStart(2,'0')}.webp`;
-const st=new Uint8Array(N);                 // 0 not loaded · 1 loading · 2 ready
-let want=0,shown=-1,inflight=0,started=false,done=0;
-function load(i){st[i]=1;inflight++;const im=new Image();im.decoding='async';im.src=url(i);
- return(im.decode?im.decode():new Promise((ok,no)=>{im.onload=ok;im.onerror=no})).then(()=>{st[i]=2;done++;if(i===0)$('#heroImg').classList.add('on');paint()},()=>{st[i]=0}).finally(()=>{inflight--;pump()})}
-function pump(){if(!started)return;while(inflight<3){let best=-1,bd=1e9;for(let i=0;i<N;i++)if(!st[i]){const d=Math.abs(i-want)+(i<want?.5:0);if(d<bd){bd=d;best=i}}if(best<0)break;load(best)}
- const L=$('#heroLoad');if(done>=N){L.style.opacity=0}else if(done<N&&want>done)L.textContent=`Loading the ${dev?dev.name:'film'}… ${Math.round(done/N*100)}%`}
-function paint(){if(!N)return;let i=want;while(i>0&&st[i]!==2)i--;if(st[i]!==2){for(i=want;i<N&&st[i]!==2;i++);if(i>=N)return}
- if(i!==shown){shown=i;$('#heroImg').src=url(i)}}
-function startFilm(){if(!N||started)return;started=true;if(!st[0])load(0);
+/* ---------- the film: image sheets of 12 frames (4 across), decoded off the main thread, the sheet nearest the scroll position first.
+   Frame 0 is also a file of its own, so the landing has a machine on it before any sheet arrives. ---------- */
+const size=B?(mob()?B.sizes[0]:B.sizes[1]):0,PER=(B&&B.per)||12,COLS=(B&&B.cols)||4,ROWS=Math.ceil(PER/COLS),NS=Math.ceil(N/PER);
+const f0=()=>`media/hero/${B.id}-${size}-00.webp`,sheet=k=>`media/hero/${B.id}-${size}-s${k}.webp`;
+const st=new Uint8Array(NS);                // 0 not loaded · 1 loading · 2 ready · 3 failed
+let want=0,shown='',inflight=0,started=false,done=0,f0ok=false;
+const fetchImg=u=>{const im=new Image();im.decoding='async';im.src=u;return im.decode?im.decode():new Promise((ok,no)=>{im.onload=ok;im.onerror=no})};
+function loadSheet(k){st[k]=1;inflight++;fetchImg(sheet(k)).then(()=>{st[k]=2;done++;paint()},()=>{st[k]=3}).finally(()=>{inflight--;pump()})}
+function pump(){if(!started)return;const w=want/PER|0;
+ while(inflight<2){let best=-1,bd=1e9;for(let k=0;k<NS;k++)if(!st[k]){const d=Math.abs(k-w)+(k<w?.5:0);if(d<bd){bd=d;best=k}}if(best<0)break;loadSheet(best)}
+ const L=$('#heroLoad');if(done>=NS)L.style.opacity=0;else if(st[w]!==2&&want>0)L.textContent=`Loading the ${dev?dev.name:'film'}… ${Math.round(done/NS*100)}%`}
+function paint(){if(!N)return;const im=$('#heroImg');let k=want/PER|0,i=want;
+ if(st[k]!==2){
+  if(k===0&&f0ok)i=-1;   // only frame 0 so far
+  else{let best=-1,bd=1e9;for(let s=0;s<NS;s++)if(st[s]===2&&Math.abs(s-k)<bd){bd=Math.abs(s-k);best=s}
+   if(best<0){if(!f0ok)return;i=-1}else{i=best<k?Math.min(N-1,best*PER+PER-1):best*PER;k=best}}}
+ if(i<0){if(shown!=='f0'){shown='f0';im.src=f0();Object.assign(im.style,{width:'100%',height:'100%',left:'0',top:'0'})}return}
+ const j=i-k*PER;if(shown===i+'')return;shown=i+'';const u=sheet(k);if(!im.src.endsWith(u))im.src=u;im.classList.add('on');
+ Object.assign(im.style,{width:COLS*100+'%',height:ROWS*100+'%',left:-(j%COLS)*100+'%',top:-(j/COLS|0)*100+'%'})}
+function startFilm(){if(!N||started)return;started=true;
+ fetchImg(f0()).then(()=>{f0ok=true;$('#heroImg').classList.add('on');paint()},()=>{});
  // the remaining frames wait until the page itself has finished loading, so they never compete with it
  const go=()=>setTimeout(pump,150);document.readyState==='complete'?go():addEventListener('load',go,{once:true})}
 
@@ -2754,10 +2764,13 @@ const inRoom=(d,r)=>d.cat===r||(d.cats||[]).includes(r);
 const hay=d=>(d.name+' '+[d.cat,...(d.cats||[])].map(c=>CATS[c]).join(' ')+' '+(TAG[d.id]||[]).join(' ')+' '+d.intro+' '+d.purpose+' '+d.apps.join(' ')+' '+d.make().map(p=>p.name||'').join(' ')).toLowerCase();
 const HAY={};for(const d of DEVICES){try{HAY[d.id]=hay(d)}catch(e){HAY[d.id]=d.name.toLowerCase()}}
 function renderRooms(){$('#rooms').innerHTML=[['all','All rooms'],...ROOMS.map(k=>[k,CATS[k]])].map(([k,v])=>`<button class="${S.room===k?'on':''}" data-room="${k}">${v}</button>`).join('')}
-const BK=new Set(typeof BAKED!=='undefined'&&BAKED?BAKED.thumbs:[]);
-const thumbSrc=id=>S.thumbs[id]||(BK.has(id)?`media/thumbs/${id}.webp`:'');
+/* baked thumbnails sit in sheets of 12 (4 across); each card's <img> shows its cell of the sheet, and the browser fetches each sheet once, when it nears the screen */
+const TB=typeof BAKED!=='undefined'&&BAKED&&BAKED.thumbs&&BAKED.thumbs.ids?BAKED.thumbs:{ids:[],per:12,cols:4},BK=new Map(TB.ids.map((id,i)=>[id,i]));
+const thumbImg=id=>{if(S.thumbs[id])return`<img alt="" src="${S.thumbs[id]}">`;if(!BK.has(id))return'<i></i>';
+ const i=BK.get(id),j=i%TB.per,R=Math.ceil(TB.per/TB.cols);
+ return`<img class="at" alt="" src="media/thumbs/t${i/TB.per|0}.webp" loading="lazy" decoding="async" style="width:${TB.cols*100}%;height:${R*100}%;left:${-(j%TB.cols)*100}%;top:${-(j/TB.cols|0)*100}%">`};
 const card=(d,r)=>{const other=[d.cat,...(d.cats||[])].filter(c=>c!==r).map(c=>CATS[c]);
- return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${thumbSrc(d.id)?`<img alt="" src="${thumbSrc(d.id)}" loading="lazy" decoding="async" width="480" height="300">`:'<i></i>'}</div>
+ return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${thumbImg(d.id)}</div>
  <div class="cb"><div class="cn">${d.name}</div><div class="ct">${(TAG[d.id]||[''])[0]}</div>${other.length&&r?`<div class="also">${r===d.cat?'Also in':'Main room'}: ${r===d.cat?other.join(', '):CATS[d.cat]}</div>`:''}<div class="cm"><span>${d.n} parts</span>${(S.seen[d.id]||[]).length?`<span class="seen">${Math.min(d.n,S.seen[d.id].length)} explored</span>`:''}</div></div></a>`};
 function renderGallery(){const q=S.q.trim().toLowerCase();const list=ORDER.filter(d=>(S.room==='all'||inRoom(d,S.room))&&(!q||HAY[d.id].includes(q)));
  $('#hCount').textContent=list.length===DEVICES.length?'':`Showing ${list.length} of ${DEVICES.length}`;
@@ -2876,28 +2889,34 @@ function fitBox(box,c,dir,cam,m){const f=dir.clone().normalize(),rt=new THREE.Ve
  for(let i=0;i<8;i++){const o=new THREE.Vector3(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).sub(c),z=o.dot(f);
   D=Math.max(D,z+Math.abs(o.dot(rt))/th,z+Math.abs(o.dot(up))/tv)}return D}
 async function bake(){
- const HID='v16',N=48,SIZES=[720,1200],ASPECT=1.3,log=m=>{console.log('[bake]',m);document.title='bake: '+m;window.__bake=m};
+ // everything is packed into a few image sheets (12 pictures each, 4 across), so the site stays a handful of files however many machines there are
+ const HID='v16',N=48,SIZES=[720,1200],ASPECT=1.3,PER=12,COLS=4,ROWS=Math.ceil(PER/COLS),TW=720,TH=450,log=m=>{console.log('[bake]',m);document.title='bake: '+m;window.__bake=m};
  const post=async(path,blob)=>{const r=await fetch('/__bake/'+path,{method:'POST',body:blob});if(!r.ok)throw new Error('save failed '+path+' '+r.status)};
+ await post('clear',new Blob([]));
  const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;
- const env=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture,shot=q=>new Promise(res=>r.domElement.toBlob(res,'image/webp',q));
- // gallery thumbnails at twice their display size, so they stay sharp on high-density screens
- const ids=[];
- for(const d of DEVICES){r.setSize(960,600,false);r.toneMappingExposure=1.1;
+ const env=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture,shot=(cv,q)=>new Promise(res=>cv.toBlob(res,'image/webp',q));
+ const sheet=(w,h)=>{const c=document.createElement('canvas');c.width=w*COLS;c.height=h*ROWS;return c},put=(sh,j,w,h)=>sh.getContext('2d').drawImage(r.domElement,(j%COLS)*w,(j/COLS|0)*h,w,h);
+ // gallery thumbnails, at twice their display size so they stay sharp on high-density screens
+ const ids=[];let sh=sheet(TW,TH);
+ for(const d of DEVICES){r.setSize(TW,TH,false);r.toneMappingExposure=1.1;
   const M=buildModel(d),sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.7;sc.add(new THREE.HemisphereLight(0xffffff,0xc9d3e6,.9));const dl=new THREE.DirectionalLight(0xfff4e0,2.2);dl.position.set(4,9,6);sc.add(dl,M.root);
   setExplode(M,.35);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),rad=bb.getSize(new THREE.Vector3()).length()/2;
-  const tc=new THREE.PerspectiveCamera(32,960/600,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,rad/Math.sin(THREE.MathUtils.degToRad(16))*.92);tc.lookAt(c);
-  r.render(sc,tc);await post(`thumbs/${d.id}.webp`,await shot(.8));disposeObj(M.root);ids.push(d.id);log(`thumb ${ids.length}/${DEVICES.length}`)}
- // the landing film: every frame framed to the machine as it is at that moment
+  const tc=new THREE.PerspectiveCamera(32,TW/TH,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,rad/Math.sin(THREE.MathUtils.degToRad(16))*.92);tc.lookAt(c);
+  r.render(sc,tc);put(sh,ids.length%PER,TW,TH);disposeObj(M.root);ids.push(d.id);log(`thumb ${ids.length}/${DEVICES.length}`);
+  if(ids.length%PER===0||ids.length===DEVICES.length){await post(`thumbs/t${(ids.length-1)/PER|0}.webp`,await shot(sh,.8));sh=sheet(TW,TH)}}
+ // the landing film: every frame framed to the machine as it is at that moment. Frame 0 is also saved alone so the page can show it straight away.
  const d=byId(HID),M=buildModel(d),sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.9;
  const key=new THREE.DirectionalLight(0xfff3e6,2.4);key.position.set(5,10,-6);const rimL=new THREE.DirectionalLight(0xc8d6ff,1.8);rimL.position.set(-8,5,7);
  sc.add(new THREE.HemisphereLight(0xffffff,0x2a2f3a,.7),key,rimL,M.root);const upv=new THREE.Vector3(0,1,0),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();
- for(const W of SIZES){const Hh=Math.round(W/ASPECT);r.setSize(W,Hh,false);const tc=new THREE.PerspectiveCamera(28,W/Hh,.1,900);
+ for(const W of SIZES){const Hh=Math.round(W/ASPECT),q=W>800?.8:.78;r.setSize(W,Hh,false);const tc=new THREE.PerspectiveCamera(28,W/Hh,.1,900);let fs=sheet(W,Hh);
   for(let i=0;i<N;i++){const k=i/(N-1);setExplode(M,k);M.root.updateMatrixWorld(true);
    const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),dd=dir.clone().applyAxisAngle(upv,(k-.5)*.5);
    tc.position.copy(c).addScaledVector(dd,fitBox(bb,c,dd,tc,.94));tc.lookAt(c);r.render(sc,tc);
-   await post(`hero/${HID}-${W}-${String(i).padStart(2,'0')}.webp`,await shot(W>800?.8:.78));log(`film ${W}px ${i+1}/${N}`)}}
+   if(i===0)await post(`hero/${HID}-${W}-00.webp`,await shot(r.domElement,q));
+   put(fs,i%PER,W,Hh);if(i%PER===PER-1||i===N-1){await post(`hero/${HID}-${W}-s${i/PER|0}.webp`,await shot(fs,q));fs=sheet(W,Hh)}
+   log(`film ${W}px ${i+1}/${N}`)}}
  disposeObj(M.root);
- await post('baked.js',new Blob([`/* written by ?bake: pre-rendered images that ship with the site */\nconst BAKED=${JSON.stringify({thumbs:ids,hero:{id:HID,n:N,sizes:SIZES,aspect:ASPECT}})};\n`]));
+ await post('baked.js',new Blob([`/* written by ?bake: pre-rendered image sheets that ship with the site */\nconst BAKED=${JSON.stringify({thumbs:{ids,per:PER,cols:COLS},hero:{id:HID,n:N,sizes:SIZES,aspect:ASPECT,per:PER,cols:COLS}})};\n`]));
  log('done')}
 
 

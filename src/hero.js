@@ -15,18 +15,27 @@ $('#toModels').lastChild.textContent=`Explore all ${n} machines`;
 if(dev){$('#heroName').textContent=dev.name;$('#heroOpen').href='#'+dev.id;$('#heroImg').alt=dev.name+', coming apart as you scroll'}
 $('#toModels').onclick=()=>$('#collection').scrollIntoView({behavior:'smooth'});
 
-/* ---------- the film: plain images, decoded off the main thread, loaded nearest-first ---------- */
-const size=B?(mob()?B.sizes[0]:B.sizes[1]):0;
-const url=i=>`media/hero/${B.id}-${size}-${String(i).padStart(2,'0')}.webp`;
-const st=new Uint8Array(N);                 // 0 not loaded · 1 loading · 2 ready
-let want=0,shown=-1,inflight=0,started=false,done=0;
-function load(i){st[i]=1;inflight++;const im=new Image();im.decoding='async';im.src=url(i);
- return(im.decode?im.decode():new Promise((ok,no)=>{im.onload=ok;im.onerror=no})).then(()=>{st[i]=2;done++;if(i===0)$('#heroImg').classList.add('on');paint()},()=>{st[i]=0}).finally(()=>{inflight--;pump()})}
-function pump(){if(!started)return;while(inflight<3){let best=-1,bd=1e9;for(let i=0;i<N;i++)if(!st[i]){const d=Math.abs(i-want)+(i<want?.5:0);if(d<bd){bd=d;best=i}}if(best<0)break;load(best)}
- const L=$('#heroLoad');if(done>=N){L.style.opacity=0}else if(done<N&&want>done)L.textContent=`Loading the ${dev?dev.name:'film'}… ${Math.round(done/N*100)}%`}
-function paint(){if(!N)return;let i=want;while(i>0&&st[i]!==2)i--;if(st[i]!==2){for(i=want;i<N&&st[i]!==2;i++);if(i>=N)return}
- if(i!==shown){shown=i;$('#heroImg').src=url(i)}}
-function startFilm(){if(!N||started)return;started=true;if(!st[0])load(0);
+/* ---------- the film: image sheets of 12 frames (4 across), decoded off the main thread, the sheet nearest the scroll position first.
+   Frame 0 is also a file of its own, so the landing has a machine on it before any sheet arrives. ---------- */
+const size=B?(mob()?B.sizes[0]:B.sizes[1]):0,PER=(B&&B.per)||12,COLS=(B&&B.cols)||4,ROWS=Math.ceil(PER/COLS),NS=Math.ceil(N/PER);
+const f0=()=>`media/hero/${B.id}-${size}-00.webp`,sheet=k=>`media/hero/${B.id}-${size}-s${k}.webp`;
+const st=new Uint8Array(NS);                // 0 not loaded · 1 loading · 2 ready · 3 failed
+let want=0,shown='',inflight=0,started=false,done=0,f0ok=false;
+const fetchImg=u=>{const im=new Image();im.decoding='async';im.src=u;return im.decode?im.decode():new Promise((ok,no)=>{im.onload=ok;im.onerror=no})};
+function loadSheet(k){st[k]=1;inflight++;fetchImg(sheet(k)).then(()=>{st[k]=2;done++;paint()},()=>{st[k]=3}).finally(()=>{inflight--;pump()})}
+function pump(){if(!started)return;const w=want/PER|0;
+ while(inflight<2){let best=-1,bd=1e9;for(let k=0;k<NS;k++)if(!st[k]){const d=Math.abs(k-w)+(k<w?.5:0);if(d<bd){bd=d;best=k}}if(best<0)break;loadSheet(best)}
+ const L=$('#heroLoad');if(done>=NS)L.style.opacity=0;else if(st[w]!==2&&want>0)L.textContent=`Loading the ${dev?dev.name:'film'}… ${Math.round(done/NS*100)}%`}
+function paint(){if(!N)return;const im=$('#heroImg');let k=want/PER|0,i=want;
+ if(st[k]!==2){
+  if(k===0&&f0ok)i=-1;   // only frame 0 so far
+  else{let best=-1,bd=1e9;for(let s=0;s<NS;s++)if(st[s]===2&&Math.abs(s-k)<bd){bd=Math.abs(s-k);best=s}
+   if(best<0){if(!f0ok)return;i=-1}else{i=best<k?Math.min(N-1,best*PER+PER-1):best*PER;k=best}}}
+ if(i<0){if(shown!=='f0'){shown='f0';im.src=f0();Object.assign(im.style,{width:'100%',height:'100%',left:'0',top:'0'})}return}
+ const j=i-k*PER;if(shown===i+'')return;shown=i+'';const u=sheet(k);if(!im.src.endsWith(u))im.src=u;im.classList.add('on');
+ Object.assign(im.style,{width:COLS*100+'%',height:ROWS*100+'%',left:-(j%COLS)*100+'%',top:-(j/COLS|0)*100+'%'})}
+function startFilm(){if(!N||started)return;started=true;
+ fetchImg(f0()).then(()=>{f0ok=true;$('#heroImg').classList.add('on');paint()},()=>{});
  // the remaining frames wait until the page itself has finished loading, so they never compete with it
  const go=()=>setTimeout(pump,150);document.readyState==='complete'?go():addEventListener('load',go,{once:true})}
 

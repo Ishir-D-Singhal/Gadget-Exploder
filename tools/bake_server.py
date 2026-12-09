@@ -6,10 +6,12 @@ Usage (from the project folder):
     open http://localhost:8766/?bake      # renders everything; the tab title counts progress, then says "bake: done"
     python build.py                       # picks up the new src/baked.js
 
-Writes media/thumbs/<id>.webp, media/hero/<id>-<width>-<frame>.webp and src/baked.js.
+Writes a few image sheets (media/thumbs/t<n>.webp, media/hero/<id>-<width>-00.webp and -s<n>.webp) and src/baked.js.
+Stale images from an earlier bake are removed first, so media/ only ever holds what the site uses.
 Re-run it whenever a model or the landing film changes. Only listens on localhost.
 """
 import re
+import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,6 +25,11 @@ class Handler(SimpleHTTPRequestHandler):
         if not self.path.startswith("/__bake/"):
             return self.send_error(404)
         rel = self.path[len("/__bake/"):]
+        if rel == "clear":  # a new bake is starting: drop the old images
+            for d in ("thumbs", "hero"):
+                shutil.rmtree(ROOT / "media" / d, ignore_errors=True)
+            self.send_response(204)
+            return self.end_headers()
         if not SAFE.match(rel):
             return self.send_error(400, "unexpected path")
         dest = ROOT / "src" / "baked.js" if rel == "baked.js" else ROOT / "media" / rel
