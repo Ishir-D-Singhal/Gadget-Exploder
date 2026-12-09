@@ -519,8 +519,10 @@ const inRoom=(d,r)=>d.cat===r||(d.cats||[]).includes(r);
 const hay=d=>(d.name+' '+[d.cat,...(d.cats||[])].map(c=>CATS[c]).join(' ')+' '+(TAG[d.id]||[]).join(' ')+' '+d.intro+' '+d.purpose+' '+d.apps.join(' ')+' '+d.make().map(p=>p.name||'').join(' ')).toLowerCase();
 const HAY={};for(const d of DEVICES){try{HAY[d.id]=hay(d)}catch(e){HAY[d.id]=d.name.toLowerCase()}}
 function renderRooms(){$('#rooms').innerHTML=[['all','All rooms'],...ROOMS.map(k=>[k,CATS[k]])].map(([k,v])=>`<button class="${S.room===k?'on':''}" data-room="${k}">${v}</button>`).join('')}
+const BK=new Set(typeof BAKED!=='undefined'&&BAKED?BAKED.thumbs:[]);
+const thumbSrc=id=>S.thumbs[id]||(BK.has(id)?`media/thumbs/${id}.webp`:'');
 const card=(d,r)=>{const other=[d.cat,...(d.cats||[])].filter(c=>c!==r).map(c=>CATS[c]);
- return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${S.thumbs[d.id]?`<img alt="" src="${S.thumbs[d.id]}">`:'<i></i>'}</div>
+ return`<a class="card" href="#${d.id}"><div class="th" data-th="${d.id}">${thumbSrc(d.id)?`<img alt="" src="${thumbSrc(d.id)}" loading="lazy" decoding="async" width="480" height="300">`:'<i></i>'}</div>
  <div class="cb"><div class="cn">${d.name}</div><div class="ct">${(TAG[d.id]||[''])[0]}</div>${other.length&&r?`<div class="also">${r===d.cat?'Also in':'Main room'}: ${r===d.cat?other.join(', '):CATS[d.cat]}</div>`:''}<div class="cm"><span>${d.n} parts</span>${(S.seen[d.id]||[]).length?`<span class="seen">${Math.min(d.n,S.seen[d.id].length)} explored</span>`:''}</div></div></a>`};
 function renderGallery(){const q=S.q.trim().toLowerCase();const list=ORDER.filter(d=>(S.room==='all'||inRoom(d,S.room))&&(!q||HAY[d.id].includes(q)));
  $('#hCount').textContent=list.length===DEVICES.length?'':`Showing ${list.length} of ${DEVICES.length}`;
@@ -536,7 +538,7 @@ const view=()=>document.body.dataset.view;
 function goHome(top){if(view()!=='home'||location.hash)history.pushState(null,'',location.pathname+location.search);if(top)S.homeY=0;route()}
 function route(){const id=location.hash.slice(1),d=byId(id);
  if(d){document.body.dataset.view='ex';resize();if(!S.dev||S.dev.id!==id)openDevice(id);else dirty=true}
- else{document.body.dataset.view='home';document.title='Engineering Museum';$('#load').classList.add('off');renderGallery();heroStart();starsInit();scrollTo(0,S.homeY||0);heroUpdate();return}
+ else{document.body.dataset.view='home';document.title='Engineering Museum';$('#load').classList.add('off');renderGallery();scrollTo(0,S.homeY||0);HERO.init();return}
  document.body.classList.remove('inHero');tools(false);scrollTo(0,0)}
 addEventListener('hashchange',route);addEventListener('popstate',route);
 $('#bHome').onclick=()=>goHome(true);
@@ -544,8 +546,8 @@ $('#prev').onclick=()=>location.hash=neighbour(-1).id;$('#next').onclick=()=>loc
 
 /* ---------- thumbnails (second offscreen renderer, lazy, one at a time) ---------- */
 let thr,thEnv,thQueue=[],thBusy=false;
-function queueThumbs(){if(thBusy)return;thQueue=ORDER.filter(d=>!S.thumbs[d.id]).map(d=>d.id);if(thQueue.length){thBusy=true;setTimeout(thumbStep,300)}}
-function thumbStep(){if(hero.dev&&!hero.ready&&view()==='home'){setTimeout(thumbStep,250);return}const id=thQueue.shift();if(!id){thBusy=false;return}
+function queueThumbs(){if(thBusy)return;thQueue=ORDER.filter(d=>!S.thumbs[d.id]&&!BK.has(d.id)).map(d=>d.id);if(thQueue.length){thBusy=true;setTimeout(thumbStep,300)}}
+function thumbStep(){const id=thQueue.shift();if(!id){thBusy=false;return}
  try{if(!thr){thr=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});thr.setSize(480,300,false);thr.toneMapping=THREE.ACESFilmicToneMapping;thr.toneMappingExposure=1.1;thEnv=new THREE.PMREMGenerator(thr).fromScene(new RoomEnvironment(),.04).texture}
   const d=byId(id),M=buildModel(d),sc=new THREE.Scene();sc.environment=thEnv;sc.environmentIntensity=.7;sc.add(new THREE.HemisphereLight(0xffffff,0xc9d3e6,.9));const dl=new THREE.DirectionalLight(0xfff4e0,2.2);dl.position.set(4,9,6);sc.add(dl);sc.add(M.root);
   setExplode(M,.35);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),r=bb.getSize(new THREE.Vector3()).length()/2;
@@ -628,81 +630,42 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#tools'))tools
 $$('.pviews button').forEach(b=>b.onclick=()=>{goView(VIEWS[b.dataset.v]);setTimeout(layoutPlacards,1050)});
 ['#tReset','#tFs'].forEach(id=>$(id).addEventListener('click',()=>tools(false)));
 
-/* ---------- landing: starfield that drifts with the mouse (2D canvas, ~30 fps, only while visible) ---------- */
-const ST={cv:$('#stars'),pts:[],mx:0,my:0,tx:0,ty:0,px:-1e4,py:-1e4,w:0,h:0,dpr:1,run:false,last:0,shoot:null,nextShoot:0};
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function starsInit(){const c=ST.cv,w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio||1,1.5);
- if(w!==ST.w||h!==ST.h){ST.w=w;ST.h=h;ST.dpr=dpr;c.width=w*dpr|0;c.height=h*dpr|0;const n=Math.min(340,Math.round(w*h/3800));
-  const tints=['255,255,255','255,240,215','205,220,255','255,226,180'];
-  ST.pts=Array.from({length:n},()=>{const z=Math.random()**2.2;return{x:Math.random()*w,y:Math.random()*h,z,tw:Math.random()*TAU,sp:.6+Math.random()*1.6,c:tints[Math.random()*tints.length|0],ox:0,oy:0}})}
- starsWake()}
-function starsWake(){if(ST.run)return;ST.run=true;requestAnimationFrame(starsLoop)}
-function starsLoop(now){
- const live=view()==='home'&&!document.hidden&&scrollY<$('#hero').offsetHeight;
- if(!live){ST.run=false;return}
- requestAnimationFrame(starsLoop);if(now-ST.last<33)return;ST.last=now;
- const x=ST.cv.getContext('2d'),{w,h,dpr}=ST;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
- ST.mx+=(ST.tx-ST.mx)*.06;ST.my+=(ST.ty-ST.my)*.06;const sy=scrollY;
- for(const s of ST.pts){const depth=6+s.z*46;let X=s.x-ST.mx*depth,Y=s.y-ST.my*depth-sy*s.z*.08;
-  X=((X%w)+w)%w;Y=((Y%h)+h)%h;
-  // stars near the cursor glide gently aside
-  const dx=X-ST.px,dy=Y-ST.py,d2=dx*dx+dy*dy;let tx=0,ty=0;if(d2<16000){const k=(1-d2/16000)*14*(.3+s.z);const d=Math.sqrt(d2)||1;tx=dx/d*k;ty=dy/d*k}
-  s.ox+=(tx-s.ox)*.12;s.oy+=(ty-s.oy)*.12;X+=s.ox;Y+=s.oy;
-  const a=reduceMotion?.6+.4*s.z:(.28+.72*s.z)*(.7+.3*Math.sin(now*.0017*s.sp+s.tw)),r=.35+s.z*1.35;
-  x.fillStyle=`rgba(${s.c},${a.toFixed(3)})`;x.beginPath();x.arc(X,Y,r,0,TAU);x.fill();
-  if(s.z>.72){x.fillStyle=`rgba(${s.c},${(a*.12).toFixed(3)})`;x.beginPath();x.arc(X,Y,r*3.2,0,TAU);x.fill()}}
- if(reduceMotion)ST.run=false}
-addEventListener('pointermove',e=>{if(view()!=='home')return;ST.tx=e.clientX/innerWidth-.5;ST.ty=e.clientY/innerHeight-.5;const r=ST.cv.getBoundingClientRect();ST.px=e.clientX-r.left;ST.py=e.clientY-r.top;starsWake()},{passive:true});
-addEventListener('resize',()=>{if(view()==='home'){starsInit();heroUpdate()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view()==='home')starsWake()});
+/* ---------- landing (stars + V16 film) lives in hero.js, which runs before this module, so the page works at once ---------- */
+const HERO=window.HERO||{init(){},update(){}};
+addEventListener('scroll',()=>{if(view()==='home')S.homeY=scrollY},{passive:true});
 
-/* ---------- landing: a random machine, pre-rendered once as a short film that scroll scrubs through ---------- */
-const HERO_ID=byId('v16')?'v16':'engine';
-const hero={dev:null,urls:[],N:60,shown:-1,ready:false,aspect:1.3};
+/* ---------- bake mode (?bake, served by tools/bake_server.py): render the thumbnails and the landing film once, save them as images ---------- */
 /* distance that fits every corner of a box on screen for a camera looking at c from direction dir */
 function fitBox(box,c,dir,cam,m){const f=dir.clone().normalize(),rt=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),f).normalize(),up=new THREE.Vector3().crossVectors(f,rt);
  const tv=Math.tan(THREE.MathUtils.degToRad(cam.fov/2))*m,th=tv*cam.aspect;let D=0;
  for(let i=0;i<8;i++){const o=new THREE.Vector3(i&1?box.max.x:box.min.x,i&2?box.max.y:box.min.y,i&4?box.max.z:box.min.z).sub(c),z=o.dot(f);
   D=Math.max(D,z+Math.abs(o.dot(rt))/th,z+Math.abs(o.dot(up))/tv)}return D}
-function heroStart(){if(hero.dev)return;const d=byId(HERO_ID);hero.dev=d;
- $('#heroName').textContent=d.name;$('#heroOpen').href='#'+d.id;$('#heroSub').textContent=`${DEVICES.length} working machines, from a V16 engine to a quantum computer, modelled part by part in 3D.`;$('#hHead').textContent=`${DEVICES.length} machines to take apart`;
- $('#toModels').lastChild.textContent=`Explore all ${DEVICES.length} machines`;$('#heroLoad').textContent='Preparing the '+d.name+'…';$('#heroImg').alt=d.name+', coming apart as you scroll';
- const W=mob()?900:1440,Hh=Math.round(W/hero.aspect);let r,env,M,sc,tc,dir;
- try{r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,Hh,false);r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.1;
-  env=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;M=buildModel(d);sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.9;
-  const key=new THREE.DirectionalLight(0xfff3e6,2.4);key.position.set(5,10,-6);const rimL=new THREE.DirectionalLight(0xc8d6ff,1.8);rimL.position.set(-8,5,7);
-  sc.add(new THREE.HemisphereLight(0xffffff,0x2a2f3a,.7),key,rimL,M.root);
-  tc=new THREE.PerspectiveCamera(28,W/Hh,.1,900);dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();
- }catch(e){console.warn('hero film failed',e);return}
- let i=0;const upv=new THREE.Vector3(0,1,0);
- const step=()=>{if(i>=hero.N){disposeObj(M.root);env.dispose();r.dispose();r.forceContextLoss();hero.ready=true;$('#heroLoad').style.opacity=0;return}
-  if(i%6==0)$('#heroLoad').textContent=`Preparing the ${d.name}… ${Math.round(i/hero.N*100)}%`;
-  const k=i/(hero.N-1);setExplode(M,k);M.root.updateMatrixWorld(true);
-  // every frame is framed to the machine as it is at that moment, so it always fills the picture
-  const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),dd=dir.clone().applyAxisAngle(upv,(k-.5)*.5);
-  tc.position.copy(c).addScaledVector(dd,fitBox(bb,c,dd,tc,.94));tc.lookAt(c);r.render(sc,tc);
-  const idx=i;r.domElement.toBlob(b=>{if(!b)return;hero.urls[idx]=URL.createObjectURL(b);const im=new Image();im.src=hero.urls[idx];im.decode?.().catch(()=>{});if(idx===0)$('#heroImg').classList.add('on');heroUpdate()},'image/webp',.88);
-  i++;setTimeout(step,i<3?0:20)};
- step()}
-const clamp01=v=>Math.max(0,Math.min(1,v)),sm=v=>{v=clamp01(v);return v*v*(3-2*v)},lerp=(a,b,t)=>a+(b-a)*t;
-let heroRaf=0;
-function heroUpdate(){if(view()!=='home')return;cancelAnimationFrame(heroRaf);heroRaf=requestAnimationFrame(()=>{
- const hEl=$('#hero'),vh=innerHeight,W=innerWidth,tot=Math.max(1,hEl.offsetHeight-vh),y=scrollY,p=clamp01(y/tot),t=sm(p/.22),mobile=mob(),wide=W>=1000;
- document.body.classList.toggle('inHero',y<tot-2);
- $('#heroTitle').style.transform=`translate(-50%,${lerp(vh*(mobile?.16:.15),vh*.075,t)}px) scale(${lerp(1,mobile?.62:.46,t)})`;
- $('#heroSub').style.opacity=1-t*1.8;
- // the machine sits under the title, then takes over the screen (shifted right on wide screens to leave room for the words)
- const sh=wide?sm((p-.2)/.15):0,top=lerp(mobile?.44:.4,mobile?.18:.17,t)*vh,bot=lerp(mobile?.8:.86,mobile?.84:.88,t)*vh,cx=lerp(.5,.62,sh)*W,maxW=W*(mobile?1.02:lerp(.92,.7,sh));
- let h=bot-top,w=h*hero.aspect;if(w>maxW){w=maxW;h=w/hero.aspect}
- Object.assign($('#heroModel').style,{left:cx-w/2+'px',top:top+(bot-top-h)/2+'px',width:w+'px',height:h+'px'});
- $('#scrollHint').style.opacity=1-sm(p/.06);
- const words=$$('#heroWords>span');[.32,.42,.52].forEach((a,i)=>words[i].classList.toggle('on',p>a));$('#heroLine').classList.toggle('on',p>.6);$('#heroCap').classList.toggle('on',p>.7);
- // the film plays from 22% to 90% of the scroll; show the nearest frame already rendered
- const k=sm((p-.22)/.68);let idx=Math.round(k*(hero.N-1));while(idx>0&&!hero.urls[idx])idx--;
- if(hero.urls[idx]&&idx!==hero.shown){hero.shown=idx;$('#heroImg').src=hero.urls[idx]}})}
-addEventListener('scroll',()=>{if(view()!=='home')return;S.homeY=scrollY;heroUpdate();starsWake()},{passive:true});
-$('#toModels').onclick=()=>$('#collection').scrollIntoView({behavior:'smooth'});
+async function bake(){
+ const HID='v16',N=48,SIZES=[720,1200],ASPECT=1.3,log=m=>{console.log('[bake]',m);document.title='bake: '+m;window.__bake=m};
+ const post=async(path,blob)=>{const r=await fetch('/__bake/'+path,{method:'POST',body:blob});if(!r.ok)throw new Error('save failed '+path+' '+r.status)};
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;
+ const env=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture,shot=q=>new Promise(res=>r.domElement.toBlob(res,'image/webp',q));
+ // gallery thumbnails at twice their display size, so they stay sharp on high-density screens
+ const ids=[];
+ for(const d of DEVICES){r.setSize(960,600,false);r.toneMappingExposure=1.1;
+  const M=buildModel(d),sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.7;sc.add(new THREE.HemisphereLight(0xffffff,0xc9d3e6,.9));const dl=new THREE.DirectionalLight(0xfff4e0,2.2);dl.position.set(4,9,6);sc.add(dl,M.root);
+  setExplode(M,.35);M.root.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),rad=bb.getSize(new THREE.Vector3()).length()/2;
+  const tc=new THREE.PerspectiveCamera(32,960/600,.1,500),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();tc.position.copy(c).addScaledVector(dir,rad/Math.sin(THREE.MathUtils.degToRad(16))*.92);tc.lookAt(c);
+  r.render(sc,tc);await post(`thumbs/${d.id}.webp`,await shot(.8));disposeObj(M.root);ids.push(d.id);log(`thumb ${ids.length}/${DEVICES.length}`)}
+ // the landing film: every frame framed to the machine as it is at that moment
+ const d=byId(HID),M=buildModel(d),sc=new THREE.Scene();sc.environment=env;sc.environmentIntensity=.9;
+ const key=new THREE.DirectionalLight(0xfff3e6,2.4);key.position.set(5,10,-6);const rimL=new THREE.DirectionalLight(0xc8d6ff,1.8);rimL.position.set(-8,5,7);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x2a2f3a,.7),key,rimL,M.root);const upv=new THREE.Vector3(0,1,0),dir=(d.view?new THREE.Vector3(...d.view):VIEWS.iso).clone().normalize();
+ for(const W of SIZES){const Hh=Math.round(W/ASPECT);r.setSize(W,Hh,false);const tc=new THREE.PerspectiveCamera(28,W/Hh,.1,900);
+  for(let i=0;i<N;i++){const k=i/(N-1);setExplode(M,k);M.root.updateMatrixWorld(true);
+   const bb=new THREE.Box3().setFromObject(M.root),c=bb.getCenter(new THREE.Vector3()),dd=dir.clone().applyAxisAngle(upv,(k-.5)*.5);
+   tc.position.copy(c).addScaledVector(dd,fitBox(bb,c,dd,tc,.94));tc.lookAt(c);r.render(sc,tc);
+   await post(`hero/${HID}-${W}-${String(i).padStart(2,'0')}.webp`,await shot(W>800?.8:.78));log(`film ${W}px ${i+1}/${N}`)}}
+ disposeObj(M.root);
+ await post('baked.js',new Blob([`/* written by ?bake: pre-rendered images that ship with the site */\nconst BAKED=${JSON.stringify({thumbs:ids,hero:{id:HID,n:N,sizes:SIZES,aspect:ASPECT}})};\n`]));
+ log('done')}
+
 
 /* ---------- boot ---------- */
-applyTheme();setSpeed(100);setLabels(store.get('ae.labels',true));renderRooms();renderGallery();frame();route();queueThumbs();
+applyTheme();setSpeed(100);setLabels(store.get('ae.labels',true));renderRooms();renderGallery();frame();route();if(new URLSearchParams(location.search).has('bake'))bake().catch(e=>{console.error(e);window.__bake='error: '+e.message});else setTimeout(queueThumbs,1500);
 window.__app={S,openDevice,select,setMode,setUI,F,layoutPlacards,cam,controls,fit:()=>fitInfo,tw:()=>tw,distFor,route};

@@ -5,7 +5,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const home=()=>document.body.dataset.view==='home',mob=()=>innerWidth<=860,TAU=Math.PI*2;
 const clamp01=v=>Math.max(0,Math.min(1,v)),sm=v=>{v=clamp01(v);return v*v*(3-2*v)},lerp=(a,b,t)=>a+(b-a)*t;
-const B=(typeof BAKED!=='undefined'&&BAKED.hero)||null,dev=B&&DEVICES.find(x=>x.id===B.id),N=B?B.n:0,ASPECT=B?B.aspect:1.3;
+const B=(typeof BAKED!=='undefined'&&BAKED&&BAKED.hero)||null,dev=B&&DEVICES.find(x=>x.id===B.id),N=B?B.n:0,ASPECT=B?B.aspect:1.3;
 const n=DEVICES.length;
 
 /* copy */
